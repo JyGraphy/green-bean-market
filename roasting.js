@@ -43,6 +43,7 @@ let selectedTarget = null;  // 선택된 타겟 포인트(생성 화면)
 let detailTarget = null;    // 상세 화면에서 선택된 타겟 포인트
 let cuppings = {};          // 프로파일 id → 커핑 결과 (roast-learn 함수가 비공개 저장소에 보관)
 let cupOverall = null;      // 커핑 카드에서 고른 전체 평가 (1~5)
+let ownerBrain = null;      // 내 Cropster 자료 요약 (roast-learn 이 본인에게만 돌려줌)
 
 /* 디지타이저 상태 */
 const digi = { img:null, cal:{x1:null,x2:null,y1:null,y2:null}, events:{}, curve:[], mode:null, scale:1, images:[], dataParsed:null };
@@ -65,6 +66,7 @@ const confirmOverlay = $('confirmOverlay');
   $('btnLogout').addEventListener('click', async () => { await sb.auth.signOut(); location.href = 'auth.html'; });
   wireUI();
   await loadProfiles();
+  loadOwnerBrain();
 })();
 
 /* ════════ UI 배선 ════════ */
@@ -77,6 +79,9 @@ function wireUI() {
     markCupOverall();
   });
   $('btnCupSave').addEventListener('click', saveCupping);
+  // 내 Cropster 자료
+  $('ownFiles').addEventListener('change', e => { uploadOwnerFiles(e.target.files); e.target.value = ''; });
+  $('ownDelete').addEventListener('click', deleteOwnerData);
 
   $('btnNewProfile').addEventListener('click', openWizard);
   $('btnWelcomeNew').addEventListener('click', openWizard);
@@ -1504,6 +1509,11 @@ function renderFeedback(el, d, targetKey) {
     item._fcsInput ? renderFcsInlineItem(item) : fbItem(item)
   ).join('')}</div></div>`;
 
+  // 블록 2-2: 내 Cropster 기록 기준 (본인이 올린 자료가 있고 로스팅기가 맞을 때만)
+  const own = ownerAnalysis(d);
+  if (own.length) html += `<div class="rp-fb-block"><div class="rp-fb-block-title">내 Cropster 기록 기준</div>` +
+    `<div class="rp-fb-list">${own.map(fbItem).join('')}</div></div>`;
+
   // 블록 3: 같은 생두 이전 배치 비교 / 블록 4: 학습한 예측 (기준을 넘은 모델이 있을 때만)
   const same = sameBeanAnalysis(d);
   if (same.length) html += `<div class="rp-fb-block"><div class="rp-fb-block-title">같은 생두 이전 배치와 비교</div>` +
@@ -1665,8 +1675,34 @@ const BASELINE_METRICS = ['total', 'tpT', 'tpBt', 'dry', 'mai', 'ror200', 'drop'
   } catch (e) { console.warn('기준선 파일을 못 읽어 기본값 사용', e); }
 })();
 
+/* 내 Cropster 자료에 있는 로스팅기면 그 기계·시기의 내 기록 범위를 기준으로 쓴다 (본인 계정에서만).
+   기센 W6 은 최근 시기(new)를 우선한다 — 기계·시기를 섞어 비교하지 않는다. */
+const OWNER_MACHINE_RULES = [
+  { re: /(giesen|기센)[^]*w\s?-?6|w\s?-?6[^]*(giesen|기센)/i, keys: ['giesen_w6_new', 'giesen_w6', 'giesen_w6_old'] },
+  { re: /(probat|프로밧|프로바트)[^]*ug|ug\s?-?22/i, keys: ['probat_ug22', 'probat_ug'] },
+];
+
+function ownerBaseline(d) {
+  if (!ownerBrain || !ownerBrain.machines) return null;
+  const txt = `${d.roaster || ''} ${d.machine || ''}`;
+  for (const rule of OWNER_MACHINE_RULES) {
+    if (!rule.re.test(txt)) continue;
+    const key = rule.keys.find(k => ownerBrain.machines[k]);
+    if (!key) continue;
+    const m = ownerBrain.machines[key];
+    const range = v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite) && v[0] <= v[1] && v[1] <= v[2] ? v : undefined;
+    const base = { key: `own:${key}`, machineKey: key, own: true, label: `내 ${m.label}`, n: m.n, tpOn: 'bt' };
+    for (const k of BASELINE_METRICS) base[k] = range(m[k]);
+    if (!base.dtr) base.dtr = ROAST_BASELINES.drumLarge.dtr;   // DTR 판정에 범위가 필요하다
+    return base;
+  }
+  return null;
+}
+
 function pickBaseline(d) {
   if (d.fluid_bed) return Object.assign({ key:'ikawa' }, ROAST_BASELINES.ikawa);
+  const own = ownerBaseline(d);
+  if (own) return own;
   const roaster = `${d.roaster || ''} ${d.machine || ''}`;
   if (/s7x|stronghold|스트롱/i.test(roaster)) return Object.assign({ key:'s7x' }, ROAST_BASELINES.s7x);
   const w = d.charge_weight;
@@ -2069,6 +2105,106 @@ async function saveCupping() {
   } finally {
     $('btnCupSave').disabled = false;
   }
+}
+
+/* ════════ 내 Cropster 자료 (본인 전용) ════════ */
+async function loadOwnerBrain() {
+  try {
+    const { data, error } = await sb.functions.invoke('roast-learn', { body: { action: 'owner_brain' } });
+    if (error) throw error;
+    ownerBrain = data && data.brain && data.brain.machines ? data.brain : null;
+  } catch (e) { console.warn('내 Cropster 자료를 불러오지 못했습니다:', e); ownerBrain = null; }
+  renderOwnStatus();
+  refreshOpenAnalysis();
+}
+
+function renderOwnStatus(msg, isErr) {
+  const el = $('ownStatus');
+  $('ownDelete').style.display = ownerBrain ? '' : 'none';
+  if (msg) { el.textContent = msg; el.className = 'rp-own-status' + (isErr ? ' err' : ''); return; }
+  el.className = 'rp-own-status';
+  if (!ownerBrain) { el.textContent = 'brain.json(+ 프로파일 파일)을 올리면 내 로스팅기 기록 기준으로 피드백합니다.'; return; }
+  const ms = Object.values(ownerBrain.machines).map(m => `${m.label} ${m.n}건`).join(' · ');
+  el.textContent = `${ms} — 로스팅기 이름에 기센 W6·프로밧 UG-22 를 적으면 이 기준으로 판정합니다.` +
+    (ownerBrain.updated ? ` (자료 ${ownerBrain.updated})` : '');
+}
+
+/* 지금 보고 있는 분석 화면을 새 기준으로 다시 그린다 */
+function refreshOpenAnalysis() {
+  const p = allProfiles.find(x => x.id === activeId);
+  if (p && detailView.style.display !== 'none') {
+    renderMetrics($('detailMetrics'), p);
+    renderFeedback($('detailFeedback'), p, detailTarget);
+  } else if (wizardData && wizardView.style.display !== 'none' && $('metricsRow')) {
+    renderMetrics($('metricsRow'), wizardData);
+    renderFeedback($('feedbackPanel'), wizardData, selectedTarget);
+  }
+}
+
+async function uploadOwnerFiles(fileList) {
+  const files = [...(fileList || [])].slice(0, 4);
+  if (!files.length) return;
+  if (!files.some(f => /brain\.json$/i.test(f.name))) { renderOwnStatus('brain.json 이 필요합니다.', true); return; }
+  renderOwnStatus('올리는 중…');
+  try {
+    const payload = await Promise.all(files.map(f => new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res({ name: f.name, base64: String(r.result).split(',')[1] || '' });
+      r.onerror = () => rej(new Error(`${f.name} 읽기 실패`));
+      r.readAsDataURL(f);
+    })));
+    const { data, error } = await sb.functions.invoke('roast-learn', { body: { action: 'owner_upload', files: payload } });
+    if (error || data?.error) throw new Error(data?.error || error.message || String(error));
+    await loadOwnerBrain();
+  } catch (e) { renderOwnStatus('올리기 실패: ' + e.message, true); }
+}
+
+async function deleteOwnerData() {
+  if (!confirm('올린 Cropster 자료를 모두 지울까요? 지운 뒤에는 일반 기준으로 피드백합니다.')) return;
+  try {
+    const { data, error } = await sb.functions.invoke('roast-learn', { body: { action: 'owner_delete' } });
+    if (error || data?.error) throw new Error(data?.error || error.message || String(error));
+    ownerBrain = null;
+    renderOwnStatus();
+    refreshOpenAnalysis();
+  } catch (e) { renderOwnStatus('삭제 실패: ' + e.message, true); }
+}
+
+function ownerAnalysis(d) {
+  const base = pickBaseline(d);
+  if (!base.own) return [];
+  const name = base.label.replace(/^내 /, '');
+  const items = [{ type: 'info', icon: '', title: `판정 기준: ${name} 내 기록 ${base.n}건`,
+    text: '이 프로파일의 DTR·터닝포인트·배출 등은 같은 기계·같은 시기의 내 Cropster 기록 범위(P5~P95)로 판정합니다. 이 자료는 내 계정에서만 쓰입니다.' }];
+  const gen = ROAST_BASELINES.drum.drop[1];
+  if (base.drop && Math.abs(base.drop[1] - gen) >= 10)
+    items.push({ type: 'info', icon: '', title: `이 기계는 배출 온도가 ${base.drop[1] < gen ? '낮게' : '높게'} 읽힙니다`,
+      text: `내 기록의 배출 중앙값은 ${base.drop[1]}°C로 일반 드럼(${gen}°C)과 다릅니다. 센서 위치 차이로 보이니, 배출 온도로 정하는 로스팅 포인트(라이트·미디엄 등)는 참고만 하세요.` });
+  const proc = typeof RoastBrain !== 'undefined' ? RoastBrain.guessProcess(d.bean_name) : '알수없음';
+  const q = ownerBrain.qc_process && ownerBrain.qc_process[`${base.machineKey}|${proc}`];
+  if (q && q.top && q.low) {
+    const cur = { dtr: d.dtr, drop: d.drop_temp, total: d.total_time ? d.total_time / 60 : null };
+    const lab = { dtr: ['DTR', '%'], drop: ['배출', '°C'], total: ['총 시간', '분'] };
+    let nearTop = 0, nearLow = 0;
+    const rows = [];
+    for (const k of ['dtr', 'drop', 'total']) {
+      const v = cur[k], a = q.top[k], b = q.low[k];
+      if (v == null || a == null || b == null) continue;
+      if (Math.abs(v - a) < Math.abs(v - b)) nearTop++; else if (Math.abs(v - b) < Math.abs(v - a)) nearLow++;
+      rows.push(`${lab[k][0]} ${(+v).toFixed(1)}${lab[k][1]} (상위 ${a} · 하위 ${b})`);
+    }
+    if (rows.length) {
+      const verdict = nearTop > nearLow ? '상위 절반에 더 가까움' : nearLow > nearTop ? '하위 절반에 더 가까움' : '중간';
+      items.push({ type: nearTop > nearLow ? 'good' : nearLow > nearTop ? 'warn' : 'info', icon: '',
+        title: `${proc} QC 기록과 비교 — ${verdict}`,
+        text: `내 ${name} ${proc} 배치 ${q.n}개를 QC 점수로 나누면 상위 절반(중앙 ${q.top.qc}점)과 하위 절반(${q.low.qc}점)의 공정이 다릅니다. ` +
+              `이번 배치: ${rows.join(' · ')}. 표본이 적어 방향만 참고하세요.` });
+    }
+  } else if (proc !== '알수없음') {
+    items.push({ type: 'info', icon: '', title: `${proc} QC 기록 부족`,
+      text: `내 ${name} 기록에 QC 점수가 있는 ${proc} 배치가 충분하지 않아 QC 비교는 하지 않았습니다.` });
+  }
+  return items;
 }
 
 /* ════════ 같은 생두 이전 배치와 비교 (로스팅 판단 두뇌) ════════ */

@@ -7,6 +7,8 @@
 //   - 사용자가 동의한 경우에만 사진 원본
 //   - 커핑 결과(맛 평가): 프로파일마다 사용자가 남긴 정해진 형식의 평가 + 그 시점 프로파일 곡선
 //     → 로스팅 판단 두뇌(scripts/roast_brain.py)의 학습 정답
+//   - 내 Cropster 자료: 사용자가 올린 자기 로스터리 기록(프로파일 + brain.json 요약)
+//     → private/<user_id>/ 에만 두고 그 사용자에게만 돌려준다 (다른 계정·공개 저장소·주간 공개 집계에 쓰지 않음)
 //
 // 저장 위치: Storage 버킷 'roast-learning' (비공개). 공개 저장소(GitHub)에는 원본을 두지 않는다.
 // 인증: 로그인한 사용자 토큰만 받는다(익명 키 거부).
@@ -24,6 +26,8 @@ const MAX_READING_BYTES = 2 * 1024 * 1024   // 판독 기록(JSON) 상한 — 5�
 const CUPPING_FLAGS = ['under', 'over', 'baked', 'astringent', 'sour'] as const
 const PROFILE_COLS = 'id,bean_name,roaster,roast_date,created_at,charge_weight,drop_weight,weight_loss,' +
   'charge_temp,drop_temp,total_time,dtr,events,time_series,bt_series,et_series'
+const OWNER_MAX_FILES = 4
+const OWNER_MAX_BYTES = 8 * 1024 * 1024
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
@@ -51,6 +55,8 @@ serve(async (req: Request) => {
 
   if (body?.action === 'cupping_save' || body?.action === 'cupping_delete' || body?.action === 'cupping_list')
     return cupping(admin, user.id, body)
+  if (body?.action === 'owner_upload' || body?.action === 'owner_brain' || body?.action === 'owner_delete')
+    return ownerData(admin, user.id, body)
 
   if (body?.action !== 'log' || !body.reading || typeof body.reading !== 'object') return json({ error: '잘못된 요청' }, 400)
   const readingText = JSON.stringify(body.reading)
@@ -139,4 +145,70 @@ async function cupping(admin: any, userId: string, body: any) {
   doc.items[String(pid)] = { saved_at: new Date().toISOString(), cupping: clean, profile }
   const error = await write(doc)
   return error ? json({ error: error.message }, 500) : json({ ok: true, cupping: clean })
+}
+
+// ── 내 Cropster 자료 (사용자 본인 전용) ─────────────────────────────────
+// 올린 원본은 private/<user_id>/cropster/<시각>/ 에, 요약(brain.json)은 private/<user_id>/brain.json 에 둔다.
+// brain.json 은 기계·시기별 P5·중앙값·P95(machines)와 가공별 QC 상·하위 절반 비교(qc_process)를 담는다.
+async function ownerData(admin: any, userId: string, body: any) {
+  const root = `private/${userId}`
+  const store = admin.storage.from(BUCKET)
+
+  if (body.action === 'owner_brain') {
+    const { data } = await store.download(`${root}/brain.json`)
+    if (!data) return json({ brain: null })
+    try {
+      const b = JSON.parse(await data.text())
+      return json({ brain: { updated: b.updated, source: b.source, note: b.note, machines: b.machines, qc_process: b.qc_process,
+                             uploaded_at: b.uploaded_at, profiles: b.profiles } })
+    } catch { return json({ brain: null }) }
+  }
+
+  if (body.action === 'owner_delete') {
+    const paths: string[] = []
+    const walk = async (prefix: string) => {
+      const { data } = await store.list(prefix, { limit: 1000 })
+      for (const it of data || []) {
+        const full = `${prefix}/${it.name}`
+        if (it.id == null) await walk(full); else paths.push(full)
+      }
+    }
+    await walk(root)
+    if (paths.length) {
+      const { error } = await store.remove(paths)
+      if (error) return json({ error: error.message }, 500)
+    }
+    return json({ ok: true, removed: paths.length })
+  }
+
+  // owner_upload — brain.json 은 필수, 프로파일 원본(.jsonl.gz)·README 는 함께 보관
+  const files = Array.isArray(body.files) ? body.files.slice(0, OWNER_MAX_FILES) : []
+  let brain: any = null
+  const decoded: { name: string, bytes: Uint8Array, type: string }[] = []
+  for (const f of files) {
+    const name = String(f.name || '').split(/[\\/]/).pop()!.replace(/^[0-9a-f]{8}-/, '')
+    if (!/^(brain\.json|README\.md|[\w.-]+\.jsonl\.gz)$/.test(name)) return json({ error: `받을 수 없는 파일: ${name}` }, 400)
+    let bytes: Uint8Array
+    try { bytes = Uint8Array.from(atob(String(f.base64 || '')), c => c.charCodeAt(0)) } catch { return json({ error: `${name} 읽기 실패` }, 400) }
+    if (!bytes.length || bytes.length > OWNER_MAX_BYTES) return json({ error: `${name} 크기가 맞지 않습니다.` }, 400)
+    if (name === 'brain.json') {
+      try { brain = JSON.parse(new TextDecoder().decode(bytes)) } catch { return json({ error: 'brain.json 형식이 아닙니다.' }, 400) }
+      if (!brain || typeof brain.machines !== 'object' || !Object.keys(brain.machines).length)
+        return json({ error: 'brain.json 에 기계별 요약(machines)이 없습니다.' }, 400)
+    }
+    decoded.push({ name, bytes, type: name.endsWith('.gz') ? 'application/gzip' : name.endsWith('.json') ? 'application/json' : 'text/markdown' })
+  }
+  if (!brain) return json({ error: 'brain.json 이 필요합니다.' }, 400)
+
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+  for (const f of decoded) {
+    const { error } = await store.upload(`${root}/cropster/${stamp}/${f.name}`, f.bytes, { contentType: f.type, upsert: true })
+    if (error) return json({ error: `${f.name} 저장 실패: ${error.message}` }, 500)
+  }
+  const profiles = Object.values<any>(brain.machines).reduce((s, m) => s + (Number(m.n) || 0), 0)
+  const summary = { ...brain, uploaded_at: new Date().toISOString(), profiles }
+  const { error } = await store.upload(`${root}/brain.json`, new TextEncoder().encode(JSON.stringify(summary)),
+                                       { contentType: 'application/json', upsert: true })
+  if (error) return json({ error: `요약 저장 실패: ${error.message}` }, 500)
+  return json({ ok: true, machines: Object.keys(brain.machines), profiles })
 }

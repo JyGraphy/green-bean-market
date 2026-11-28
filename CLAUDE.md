@@ -175,6 +175,8 @@ coffeebeanweb/
   - `seed/` 초기 자료(Firescope 곡선·메모 맛 평가, Boost 기록, 판독 검증 사례) · `readings/` 사이트 판독 기록
   - `cupping/<user_id>.json` 사이트 커핑 결과(정해진 형식) + 그 프로파일 곡선 — `roast-learn` 함수가 저장
     (DB 컬럼을 추가할 권한이 없어 Storage 에 둔다. 프로파일 삭제 시 함께 지운다)
+  - `private/<user_id>/` 사용자가 사이트에서 올린 자기 로스터리 자료(Cropster 내보내기: `brain.json` + 프로파일).
+    **그 사용자에게만** 돌려주고 로스팅기 이름이 맞으면 그 기계·시기 기준선으로 판정한다. 주간 공개 집계·공개 저장소에 쓰지 않는다.
 - 매주 `roast-learning.yml`: Boost 동기화 → 기준선(`data/roast-baselines.json`) → 판독 벤치마크 →
   **판단 두뇌**(`scripts/roast_brain.py` → `data/roast-brain.json`) → 기기 규칙 → 프롬프트 주입.
 - 판단 두뇌의 예측 모델은 학습에 안 쓴 기록 기준 **AUC 0.70 이상인 것만** 사이트에 내보낸다(현재 없음 — 메모 평가로는 0.52~0.60).

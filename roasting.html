@@ -47,6 +47,14 @@
     <div class="rp-list" id="profileList">
       <div class="rp-list-empty" id="listEmpty">아직 저장된 프로파일이 없습니다</div>
     </div>
+    <div class="rp-own" id="ownPanel">
+      <div class="rp-own-head">내 Cropster 자료 <span class="rp-own-lock">나만 보임</span></div>
+      <p class="rp-own-status" id="ownStatus">brain.json(+ 프로파일 파일)을 올리면 내 로스팅기 기록 기준으로 피드백합니다.</p>
+      <div class="rp-own-actions">
+        <label class="rp-own-btn">자료 올리기<input type="file" id="ownFiles" multiple accept=".json,.gz,.md" hidden></label>
+        <button class="rp-own-del" id="ownDelete" type="button" style="display:none">삭제</button>
+      </div>
+    </div>
   </aside>
 
   <!-- ── 메인 ── -->

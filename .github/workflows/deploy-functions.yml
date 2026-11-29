@@ -49,6 +49,7 @@ jobs:
           version: latest
 
       - name: Edge Function 배포
+        id: deploy
         if: steps.gate.outputs.ready == 'true'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -76,5 +77,12 @@ jobs:
             echo "2. 저장소 Settings → Secrets and variables → Actions → New repository secret" >> $GITHUB_STEP_SUMMARY
             echo "3. 이름 \`SUPABASE_ACCESS_TOKEN\`, 값에 토큰 붙여넣기" >> $GITHUB_STEP_SUMMARY
           else
-            echo "### 배포한 함수: $(tr '\n' ' ' < "$RUNNER_TEMP/deployed.txt" 2>/dev/null || echo 없음)" >> $GITHUB_STEP_SUMMARY
+            DEPLOYED="없음"
+            if [ -f "$RUNNER_TEMP/deployed.txt" ]; then DEPLOYED=$(tr '\n' ' ' < "$RUNNER_TEMP/deployed.txt"); fi
+            if [ "${{ steps.deploy.outcome }}" = "failure" ]; then
+              echo "### ❌ 배포 실패 (배포된 함수: $DEPLOYED)" >> $GITHUB_STEP_SUMMARY
+              echo "'Invalid access token' 이면 SUPABASE_ACCESS_TOKEN 시크릿을 새 토큰으로 바꾸세요: https://supabase.com/dashboard/account/tokens" >> $GITHUB_STEP_SUMMARY
+            else
+              echo "### ✅ 배포한 함수: $DEPLOYED" >> $GITHUB_STEP_SUMMARY
+            fi
           fi

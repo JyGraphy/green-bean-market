@@ -824,6 +824,7 @@ function logReading(kind, info) {
 /* 데이터 파일 단독 업로드 → 바로 결과 */
 function applyParsedData(parse) {
   wizardData = buildWizardFromParse(parse);
+  setCurveSource(wizardData, 'datafile');
   if (!$('fBeanName').value.trim() && parse.title) $('fBeanName').value = parse.title;
   fileDrop.style.display = 'none';
   $('aiPanel').style.display = 'none';
@@ -862,6 +863,16 @@ function setAiStatus(state, msg) {
  * 하지만 "AI가 뭐라 읽었나" vs "사용자가 뭘 고쳤나" 의 차이가 곧 학습 신호다.
  * 여기서 wizardData 에 붙여두면 saveProfile() 이 DB에 함께 저장하고,
  * scripts/roast_feedback.py 가 기기별 오차 패턴을 뽑아 판독 규칙으로 되먹인다. */
+/* 곡선이 어디서 왔는지: datafile(원본 수치) · pixel(사진에서 픽셀로 추출, 검증된 화면) · ai(AI가 눈으로 읽음).
+   저장할 때는 ai_raw._site 에 함께 남겨, 저장된 프로파일을 다시 열어도 판정 신뢰도를 알 수 있게 한다. */
+function setCurveSource(d, src) {
+  d.curve_source = src;
+  if (d.ai_raw) d.ai_raw = Object.assign({}, d.ai_raw, { _site: Object.assign({}, d.ai_raw._site, { curve_source: src }) });
+}
+function curveSourceOf(d) {
+  return d.curve_source || (d.ai_raw && d.ai_raw._site && d.ai_raw._site.curve_source) || null;
+}
+
 function attachAiTrace(result, inputKind) {
   if (!wizardData || !result) return;
   wizardData.ai_raw = result;
@@ -1060,6 +1071,7 @@ async function autoScan() {
       // AI 자동 학습용: 사용자가 마법사에서 고치기 **전**의 AI 원본 판독을 보존한다.
       // 이 값과 최종 저장값의 차이가 유일한 학습 신호다 (scripts/roast_feedback.py 가 분석).
       attachAiTrace(result, 'photo+datafile');
+      setCurveSource(wizardData, 'datafile');
 
       const conf = result.confidence || 'medium';
       const confTxt = conf === 'high' ? '높음' : conf === 'medium' ? '보통' : '낮음';
@@ -1078,6 +1090,7 @@ async function autoScan() {
       );
 
       attachAiTrace(result, 'photo');
+      setCurveSource(wizardData, pix && pix.ok ? 'pixel' : 'ai');
 
       const conf = result.confidence || 'medium';
       const confTxt = conf === 'high' ? '높음' : conf === 'medium' ? '보통' : '낮음';
@@ -1829,7 +1842,7 @@ function baselineComparison(d, base) {
   chk(`${tpLabel} 온도`, s.tpBt, base.tpBt, '°C');
   chk('건조 비율', s.dry, base.dry, '%');
   chk('마이야르 비율', s.mai, base.mai, '%');
-  chk('RoR@200°C', s.ror200, base.ror200, '°C/분', 1);
+  if (curveSourceOf(d) !== 'ai') chk('RoR@200°C', s.ror200, base.ror200, '°C/분', 1);   // AI 눈 판독 곡선은 RoR 오차가 커서 제외
   chk('배출온도', d.drop_temp, base.drop, '°C', 1);
   if (!off.length && !inRange.length) return out;
   const src = `${base.label} 실측 기록 ${base.n.toLocaleString()}건의 P5~P95`;
@@ -1859,6 +1872,14 @@ function comprehensiveAnalysis(d) {
   const { dtr, total_time, drop_temp, charge_temp, events, ambient_temp, ambient_humidity } = d;
   const bts = d.bt_series, times = d.time_series, ror = d.ror;
   const base = pickBaseline(d);
+  const aiCurve = curveSourceOf(d) === 'ai';
+
+  // 판독 신뢰도 — 검증되지 않은 화면을 AI가 눈으로 읽었으면 먼저 알린다 (피드백 방향이 틀릴 수 있으므로)
+  if (aiCurve)
+    items.push({type:'warn', icon:'', title:'판독 신뢰도 낮음 — AI가 사진에서 눈으로 읽은 곡선',
+      text:'이 화면 종류는 아직 판독 정확도를 검증하지 못했습니다. 같은 방식을 검증된 화면(Boost)에서 재 보면 원두 온도 평균 6~7°C, RoR 약 5°C/분 오차가 났습니다. '
+         + '배출·1차 크랙처럼 화면 글자로 읽은 값은 비교적 정확하지만, RoR·구간 비율 판정은 참고만 하세요. '
+         + '로스팅 앱의 데이터 파일(엑셀·CSV·Artisan 파일)을 함께 올리면 정확하게 분석합니다.'});
 
   // DTR — 기기·배치별 실측 범위(P5~P95, 하한은 최소 5%)로 판정
   if (dtr!=null) {
@@ -1923,7 +1944,10 @@ function comprehensiveAnalysis(d) {
 
   // ROR 크래시/플릭 — 원두 온도 기준 판정이다. 열풍식은 BT 대신 배기 공기 온도이고, 프로파일이
   // 의도적으로 평탄 구간을 두는 경우가 많아 같은 기준으로 판정하면 오탐이 난다.
-  if (ror && ror.length>=5 && d.fluid_bed) {
+  if (ror && ror.length>=5 && aiCurve && !d.fluid_bed) {
+    items.push({type:'info',icon:'',title:'RoR 크래시·플릭 판정 보류',
+      text:'AI가 눈으로 읽은 곡선은 RoR 오차가 커서(약 5°C/분) 크래시·플릭을 잘못 판정할 수 있습니다. 데이터 파일을 함께 올리면 판정합니다.'});
+  } else if (ror && ror.length>=5 && d.fluid_bed) {
     items.push({type:'info',icon:'',title:'RoR 크래시·플릭 판정 제외 (열풍식)',
       text:'열풍식의 RoR은 원두가 아닌 배기 공기 온도로 계산되고, 프로파일이 일부러 온도를 유지하는 구간이 있어 드럼 기준의 크래시·플릭 판정을 적용하지 않습니다. 같은 프로파일의 이전 로스팅과 곡선을 비교해 보세요.'});
   } else if (ror && ror.length>=5) {

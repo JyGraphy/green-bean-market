@@ -1385,7 +1385,9 @@ function renderMetrics(el, d) {
     ...(d.et_drop_temp != null ? [{ label:'배출(ET)', value: d.et_drop_temp, unit:'°C', cls:'' }] : []),
     ...(d.weight_loss != null ? [{ label:'무게 손실률', value: d.weight_loss.toFixed(1), unit:'%',
       cls: d.weight_loss < 12 ? 'warn' : d.weight_loss > 20 ? 'warn' : 'good' }] : []),
-    { label:'로스팅 포인트', value: d.current_roast_point || '—', unit:'', cls:'accent' },
+    dropSensorOffset(d)
+      ? { label:'로스팅 포인트', value: '—', unit:'배출 센서 차이로 판정 안 함', cls:'' }
+      : { label:'로스팅 포인트', value: d.current_roast_point || '—', unit:'', cls:'accent' },
   ];
   if (d.events && d.events.fcs!=null)
     cards.splice(2,0,{ label:'발달시간', value: fmtTime(d.total_time - d.events.fcs), unit:'', cls:'' });
@@ -1473,10 +1475,11 @@ function buildChart(canvasId, times, bts, ets, agits, btRor, etRor, events, prev
 /* ════════ 타겟 포인트 버튼 ════════ */
 function renderTargetButtons(el, d, onPick, selected) {
   el.innerHTML = '';
+  const sensorOff = dropSensorOffset(d);
   ROAST_POINTS.forEach(p => {
     const btn = document.createElement('button');
     btn.className = 'rp-target-btn'
-      + (p.key===d.current_roast_point ? ' current' : '')
+      + (!sensorOff && p.key===d.current_roast_point ? ' current' : '')
       + (p.key===selected ? ' active' : '');
     btn.innerHTML = `<span class="rp-target-ko">${p.key}</span>`
       + `<span class="rp-target-sub">${esc(p.en)} · Agtron ${p.agtron}</span>`;
@@ -1486,7 +1489,8 @@ function renderTargetButtons(el, d, onPick, selected) {
   });
   const note = document.createElement('span');
   note.style.cssText = 'font-size:11.5px;color:var(--text3);align-self:center;margin-left:4px';
-  note.textContent = d.current_roast_point ? `(테두리 = 현재: ${d.current_roast_point})` : '';
+  note.textContent = sensorOff ? '(이 기계는 배출 온도 센서 차이로 현재 포인트를 판정하지 않습니다)'
+    : d.current_roast_point ? `(테두리 = 현재: ${d.current_roast_point})` : '';
   el.appendChild(note);
 }
 
@@ -1579,6 +1583,21 @@ function pointChangeGuide(d, targetKey) {
   if (!target) return items;
   const tMidDrop = Math.round((target.dropMin+target.dropMax)/2);
   const tMidDtr = ((target.dtrMin+target.dtrMax)/2).toFixed(0);
+
+  // 배출 온도가 다르게 읽히는 기계: 배출 목표는 주지 않고, 센서와 무관한 DTR·Agtron 으로 안내
+  const sensorOff = dropSensorOffset(d);
+  if (sensorOff) {
+    items.push({ type:'info', icon:'', title:`'${target.key}' 목표 — 배출 온도 목표는 드리지 않습니다`,
+      text:`이 기계는 내 기록상 배출 온도가 일반 드럼보다 약 ${Math.abs(sensorOff)}°C ${sensorOff < 0 ? '낮게' : '높게'} 읽혀, 일반 배출 온도 목표(${target.dropMin}~${target.dropMax}°C)를 그대로 쓰면 크게 빗나갑니다. 아래 DTR과 원두색(Agtron)으로 맞추세요. ${target.desc}` });
+    const dtrDelta = d.dtr!=null ? Math.round(tMidDtr - d.dtr) : null;
+    if (dtrDelta)
+      items.push({ type:'warn', icon:'', title:`DTR 약 ${dtrDelta > 0 ? '+' : ''}${dtrDelta}%p (목표 ${target.dtrMin}~${target.dtrMax}%)`,
+        text: dtrDelta > 0 ? '발달 시간을 늘리세요. ROR이 급반등(flick)하지 않도록 가스를 과하게 올리지 마세요.'
+                           : '발달 시간을 줄이세요. DTR이 너무 짧아지면 풋내·신맛(언더디벨롭) 위험이 있습니다.' });
+    items.push({ type:'info', icon:'', title:`목표 Agtron ${target.agtron}`,
+      text:`색도계로 ${target.agtron} 범위를 확인하는 것이 이 기계에서는 가장 확실한 기준입니다.` });
+    return items;
+  }
 
   if (cur && cur.order===target.order) {
     items.push({ type:'good', icon:'', title:`현재와 동일한 '${target.key}' 유지`,
@@ -1697,6 +1716,15 @@ function ownerBaseline(d) {
     return base;
   }
   return null;
+}
+
+/* 내 기록상 배출 온도가 일반 드럼과 10°C 이상 다르게 읽히는 기계(예: 센서 위치가 다른 대형 드럼)면 그 차이(°C).
+   이런 기계는 배출 온도로 정하는 로스팅 포인트·배출 목표를 쓰면 안 된다 — 이 차이만큼 틀린 조언이 된다. */
+function dropSensorOffset(d) {
+  const base = ownerBaseline(d);
+  if (!base || !base.drop) return 0;
+  const off = base.drop[1] - ROAST_BASELINES.drum.drop[1];
+  return Math.abs(off) >= 10 ? +off.toFixed(1) : 0;
 }
 
 function pickBaseline(d) {

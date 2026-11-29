@@ -1,61 +1,61 @@
 {
-  "checked_at": "2026-11-28T03:13:43Z",
-  "targets": 186,
-  "filled": 177,
+  "checked_at": "2026-11-29T02:15:10Z",
+  "targets": 175,
+  "filled": 166,
   "removed_dead": 0,
   "filled_by": {
     "디카페인": 18,
-    "워시드": 84,
+    "워시드": 83,
     "펄프드내추럴": 6,
-    "내추럴": 21,
+    "내추럴": 11,
     "허니": 6,
     "웻훌드": 5,
     "무산소발효": 37
   },
   "held_stores": [],
   "timing": {
-    "elapsed_sec": 86.0,
-    "requests": 186,
+    "elapsed_sec": 91.5,
+    "requests": 175,
     "slowest_domains": [
       {
         "domain": "comansa.kr",
-        "sec": 86.0,
+        "sec": 91.5,
         "count": 55
       },
       {
         "domain": "www.micoffee.co.kr",
-        "sec": 62.4,
+        "sec": 65.8,
         "count": 41
       },
       {
         "domain": "www.gsc.coffee",
-        "sec": 53.7,
+        "sec": 53.6,
         "count": 34
       },
       {
         "domain": "coffeeplant.co.kr",
-        "sec": 24.5,
+        "sec": 26.8,
         "count": 18
       },
       {
         "domain": "kapkawa.com",
-        "sec": 11.7,
+        "sec": 11.2,
         "count": 10
       },
       {
-        "domain": "www.cobeans.com",
-        "sec": 11.3,
-        "count": 11
-      },
-      {
         "domain": "momos.co.kr",
-        "sec": 6.6,
+        "sec": 7.8,
         "count": 4
       },
       {
         "domain": "smartstore.naver.com",
         "sec": 4.9,
         "count": 7
+      },
+      {
+        "domain": "mayforest.kr",
+        "sec": 4.7,
+        "count": 4
       }
     ]
   }

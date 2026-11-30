@@ -1,53 +1,53 @@
 {
-  "checked_at": "2026-11-29T02:13:39Z",
+  "checked_at": "2026-11-30T02:35:54Z",
   "total": 1387,
   "removed": [],
   "held_stores": [
     "커피리브레: dead 21/35 (60%) — URL 구조 변경 의심, 제거 보류"
   ],
   "timing": {
-    "elapsed_sec": 1453.8,
-    "requests": 1212,
-    "skipped_unknown": 175,
+    "elapsed_sec": 516.0,
+    "requests": 1196,
+    "skipped_unknown": 191,
     "slowest_domains": [
       {
-        "domain": "www.cobeans.com",
-        "sec": 1453.8,
-        "count": 92
-      },
-      {
         "domain": "comansa.kr",
-        "sec": 476.3,
+        "sec": 516.0,
         "count": 355
       },
       {
         "domain": "www.gsc.coffee",
-        "sec": 192.2,
-        "count": 136
+        "sec": 208.4,
+        "count": 135
       },
       {
         "domain": "www.micoffee.co.kr",
-        "sec": 138.2,
+        "sec": 152.3,
         "count": 103
       },
       {
         "domain": "momos.co.kr",
-        "sec": 132.1,
+        "sec": 136.7,
         "count": 104
       },
       {
         "domain": "www.blessbean.co.kr",
-        "sec": 83.4,
-        "count": 123
+        "sec": 134.7,
+        "count": 117
+      },
+      {
+        "domain": "www.cobeans.com",
+        "sec": 67.1,
+        "count": 81
       },
       {
         "domain": "wbeans.com",
-        "sec": 58.2,
+        "sec": 61.5,
         "count": 42
       },
       {
         "domain": "coffeeplant.co.kr",
-        "sec": 56.6,
+        "sec": 61.1,
         "count": 46
       }
     ]
@@ -78,18 +78,13 @@
       "dead": 0,
       "ambiguous": 9
     },
-    "블레스빈": {
-      "ok": 123,
+    "모모스커피": {
+      "ok": 104,
       "dead": 0,
       "ambiguous": 0
     },
-    "코빈즈커피": {
-      "ok": 0,
-      "dead": 0,
-      "ambiguous": 92
-    },
-    "모모스커피": {
-      "ok": 104,
+    "블레스빈": {
+      "ok": 117,
       "dead": 0,
       "ambiguous": 0
     },
@@ -114,7 +109,7 @@
       "ambiguous": 0
     },
     "지에스씨(GSC)": {
-      "ok": 136,
+      "ok": 135,
       "dead": 0,
       "ambiguous": 0
     },
@@ -133,8 +128,13 @@
       "dead": 0,
       "ambiguous": 0
     },
+    "코빈즈커피": {
+      "ok": 81,
+      "dead": 0,
+      "ambiguous": 0
+    },
     "팔콘커피": {
-      "ok": 34,
+      "ok": 36,
       "dead": 0,
       "ambiguous": 0
     }

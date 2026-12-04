@@ -1,10 +1,14 @@
 {
-  "updated_at": "2026-12-03T21:17:07Z",
+  "updated_at": "2026-12-04T10:48:14Z",
   "stores": [
     {
-      "name": "팔콘커피",
-      "new_count": 16
+      "name": "아얀투",
+      "new_count": 5
+    },
+    {
+      "name": "커만사",
+      "new_count": 1
     }
   ],
-  "total_new": 16
+  "total_new": 6
 }

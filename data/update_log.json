@@ -1,14 +1,5 @@
 {
-  "updated_at": "2026-12-04T10:48:14Z",
-  "stores": [
-    {
-      "name": "아얀투",
-      "new_count": 5
-    },
-    {
-      "name": "커만사",
-      "new_count": 1
-    }
-  ],
-  "total_new": 6
+  "updated_at": "2026-12-05T02:57:32Z",
+  "stores": [],
+  "total_new": 0
 }

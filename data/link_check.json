@@ -1,55 +1,55 @@
 {
-  "checked_at": "2026-12-05T02:56:01Z",
-  "total": 1434,
+  "checked_at": "2026-12-06T02:12:59Z",
+  "total": 1431,
   "removed": [],
   "held_stores": [
     "커피리브레: dead 35/35 (100%) — URL 구조 변경 의심, 제거 보류",
     "오월의숲: dead 37/37 (100%) — URL 구조 변경 의심, 제거 보류"
   ],
   "timing": {
-    "elapsed_sec": 536.2,
-    "requests": 1259,
-    "skipped_unknown": 175,
+    "elapsed_sec": 479.6,
+    "requests": 1250,
+    "skipped_unknown": 181,
     "slowest_domains": [
       {
         "domain": "comansa.kr",
-        "sec": 536.2,
+        "sec": 479.5,
         "count": 364
       },
       {
         "domain": "www.gsc.coffee",
-        "sec": 203.3,
+        "sec": 187.4,
         "count": 134
       },
       {
+        "domain": "www.blessbean.co.kr",
+        "sec": 135.0,
+        "count": 122
+      },
+      {
         "domain": "www.micoffee.co.kr",
-        "sec": 146.5,
+        "sec": 133.2,
         "count": 99
       },
       {
         "domain": "momos.co.kr",
-        "sec": 131.5,
+        "sec": 124.2,
         "count": 104
       },
       {
-        "domain": "www.blessbean.co.kr",
-        "sec": 91.0,
-        "count": 128
-      },
-      {
         "domain": "www.cobeans.com",
-        "sec": 66.2,
+        "sec": 62.4,
         "count": 81
       },
       {
-        "domain": "wbeans.com",
-        "sec": 60.8,
-        "count": 42
+        "domain": "coffeeplant.co.kr",
+        "sec": 54.1,
+        "count": 47
       },
       {
-        "domain": "coffeeplant.co.kr",
-        "sec": 59.2,
-        "count": 47
+        "domain": "wbeans.com",
+        "sec": 54.0,
+        "count": 42
       }
     ]
   },
@@ -89,13 +89,13 @@
       "dead": 0,
       "ambiguous": 0
     },
-    "블레스빈": {
-      "ok": 128,
+    "모모스커피": {
+      "ok": 104,
       "dead": 0,
       "ambiguous": 0
     },
-    "모모스커피": {
-      "ok": 104,
+    "블레스빈": {
+      "ok": 122,
       "dead": 0,
       "ambiguous": 0
     },
@@ -135,9 +135,9 @@
       "ambiguous": 0
     },
     "팔콘커피": {
-      "ok": 58,
+      "ok": 60,
       "dead": 0,
-      "ambiguous": 5
+      "ambiguous": 0
     }
   }
 }

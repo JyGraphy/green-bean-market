@@ -1,61 +1,61 @@
 {
-  "checked_at": "2026-12-08T07:16:53Z",
-  "targets": 185,
-  "filled": 176,
+  "checked_at": "2026-12-09T05:24:49Z",
+  "targets": 180,
+  "filled": 171,
   "removed_dead": 0,
   "filled_by": {
     "디카페인": 7,
-    "웻훌드": 9,
-    "무산소발효": 41,
     "워시드": 86,
-    "내추럴": 23,
     "허니": 6,
-    "펄프드내추럴": 4
+    "내추럴": 22,
+    "무산소발효": 40,
+    "웻훌드": 5,
+    "펄프드내추럴": 5
   },
   "held_stores": [],
   "timing": {
-    "elapsed_sec": 116.3,
-    "requests": 185,
+    "elapsed_sec": 86.4,
+    "requests": 180,
     "slowest_domains": [
       {
         "domain": "comansa.kr",
-        "sec": 116.3,
+        "sec": 86.4,
         "count": 55
       },
       {
         "domain": "www.micoffee.co.kr",
-        "sec": 86.0,
+        "sec": 68.3,
         "count": 42
       },
       {
         "domain": "www.gsc.coffee",
-        "sec": 67.8,
-        "count": 35
+        "sec": 56.5,
+        "count": 36
       },
       {
         "domain": "coffeeplant.co.kr",
-        "sec": 35.0,
+        "sec": 29.2,
         "count": 21
       },
       {
         "domain": "www.cobeans.com",
-        "sec": 14.8,
+        "sec": 12.9,
         "count": 13
       },
       {
-        "domain": "www.blessbean.co.kr",
-        "sec": 11.1,
-        "count": 6
-      },
-      {
         "domain": "momos.co.kr",
-        "sec": 7.9,
+        "sec": 7.3,
         "count": 4
       },
       {
         "domain": "smartstore.naver.com",
-        "sec": 5.6,
+        "sec": 4.9,
         "count": 7
+      },
+      {
+        "domain": "compasscoffee.kr",
+        "sec": 1.0,
+        "count": 1
       }
     ]
   }

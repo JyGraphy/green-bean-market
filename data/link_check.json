@@ -1,54 +1,57 @@
 {
-  "checked_at": "2026-12-09T05:23:22Z",
-  "total": 1442,
-  "removed": [],
+  "checked_at": "2026-12-10T09:19:32Z",
+  "total": 1439,
+  "removed": [
+    1415,
+    1416
+  ],
   "held_stores": [
     "커피리브레: dead 35/35 (100%) — URL 구조 변경 의심, 제거 보류",
     "오월의숲: dead 37/37 (100%) — URL 구조 변경 의심, 제거 보류"
   ],
   "timing": {
-    "elapsed_sec": 450.7,
-    "requests": 1262,
-    "skipped_unknown": 180,
+    "elapsed_sec": 513.5,
+    "requests": 1255,
+    "skipped_unknown": 184,
     "slowest_domains": [
       {
         "domain": "comansa.kr",
-        "sec": 450.6,
-        "count": 363
+        "sec": 513.5,
+        "count": 356
       },
       {
         "domain": "www.gsc.coffee",
-        "sec": 196.6,
+        "sec": 222.3,
         "count": 135
       },
       {
         "domain": "www.micoffee.co.kr",
-        "sec": 132.1,
+        "sec": 153.3,
         "count": 96
       },
       {
         "domain": "momos.co.kr",
-        "sec": 132.1,
+        "sec": 150.7,
         "count": 112
       },
       {
         "domain": "www.blessbean.co.kr",
-        "sec": 85.5,
+        "sec": 95.4,
         "count": 128
       },
       {
         "domain": "www.cobeans.com",
-        "sec": 63.9,
+        "sec": 69.4,
         "count": 82
       },
       {
         "domain": "wbeans.com",
-        "sec": 57.0,
+        "sec": 66.0,
         "count": 42
       },
       {
         "domain": "coffeeplant.co.kr",
-        "sec": 55.0,
+        "sec": 59.7,
         "count": 46
       }
     ]
@@ -85,8 +88,8 @@
       "ambiguous": 0
     },
     "캅카와": {
-      "ok": 17,
-      "dead": 0,
+      "ok": 15,
+      "dead": 2,
       "ambiguous": 0
     },
     "블레스빈": {
@@ -120,7 +123,7 @@
       "ambiguous": 0
     },
     "커만사": {
-      "ok": 363,
+      "ok": 356,
       "dead": 0,
       "ambiguous": 0
     },

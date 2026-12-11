@@ -1,5 +1,10 @@
 {
-  "updated_at": "2026-12-10T09:21:09Z",
-  "stores": [],
-  "total_new": 0
+  "updated_at": "2026-12-11T11:00:56Z",
+  "stores": [
+    {
+      "name": "모모스커피",
+      "new_count": 2
+    }
+  ],
+  "total_new": 2
 }

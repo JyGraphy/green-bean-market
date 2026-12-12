@@ -1,54 +1,54 @@
 {
-  "checked_at": "2026-12-11T10:59:18Z",
-  "total": 1435,
+  "checked_at": "2026-12-12T11:01:30Z",
+  "total": 1436,
   "removed": [],
   "held_stores": [
     "커피리브레: dead 35/35 (100%) — URL 구조 변경 의심, 제거 보류",
     "오월의숲: dead 37/37 (100%) — URL 구조 변경 의심, 제거 보류"
   ],
   "timing": {
-    "elapsed_sec": 498.3,
-    "requests": 1245,
-    "skipped_unknown": 190,
+    "elapsed_sec": 463.4,
+    "requests": 1252,
+    "skipped_unknown": 184,
     "slowest_domains": [
       {
         "domain": "comansa.kr",
-        "sec": 498.3,
+        "sec": 463.4,
         "count": 354
       },
       {
         "domain": "www.gsc.coffee",
-        "sec": 226.5,
+        "sec": 210.0,
         "count": 135
       },
       {
-        "domain": "momos.co.kr",
-        "sec": 150.5,
-        "count": 112
-      },
-      {
         "domain": "www.micoffee.co.kr",
-        "sec": 149.1,
+        "sec": 147.5,
         "count": 96
       },
       {
+        "domain": "momos.co.kr",
+        "sec": 143.9,
+        "count": 112
+      },
+      {
         "domain": "www.blessbean.co.kr",
-        "sec": 146.9,
-        "count": 122
+        "sec": 91.4,
+        "count": 128
       },
       {
         "domain": "www.cobeans.com",
-        "sec": 69.0,
+        "sec": 67.4,
         "count": 82
       },
       {
         "domain": "wbeans.com",
-        "sec": 64.3,
+        "sec": 63.8,
         "count": 42
       },
       {
         "domain": "coffeeplant.co.kr",
-        "sec": 59.0,
+        "sec": 57.7,
         "count": 46
       }
     ]
@@ -89,13 +89,13 @@
       "dead": 0,
       "ambiguous": 0
     },
-    "모모스커피": {
-      "ok": 112,
+    "블레스빈": {
+      "ok": 128,
       "dead": 0,
       "ambiguous": 0
     },
-    "블레스빈": {
-      "ok": 122,
+    "모모스커피": {
+      "ok": 112,
       "dead": 0,
       "ambiguous": 0
     },
@@ -135,9 +135,9 @@
       "ambiguous": 0
     },
     "팔콘커피": {
-      "ok": 60,
+      "ok": 62,
       "dead": 0,
-      "ambiguous": 1
+      "ambiguous": 0
     }
   }
 }

@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-12T11:01:30Z",
+  "checked_at": "2026-12-13T09:06:45Z",
   "total": 1436,
   "removed": [],
   "held_stores": [
@@ -7,49 +7,49 @@
     "오월의숲: dead 37/37 (100%) — URL 구조 변경 의심, 제거 보류"
   ],
   "timing": {
-    "elapsed_sec": 463.4,
+    "elapsed_sec": 419.9,
     "requests": 1252,
     "skipped_unknown": 184,
     "slowest_domains": [
       {
         "domain": "comansa.kr",
-        "sec": 463.4,
+        "sec": 419.9,
         "count": 354
       },
       {
         "domain": "www.gsc.coffee",
-        "sec": 210.0,
+        "sec": 186.0,
         "count": 135
       },
       {
-        "domain": "www.micoffee.co.kr",
-        "sec": 147.5,
-        "count": 96
-      },
-      {
         "domain": "momos.co.kr",
-        "sec": 143.9,
+        "sec": 138.7,
         "count": 112
       },
       {
+        "domain": "www.micoffee.co.kr",
+        "sec": 131.8,
+        "count": 96
+      },
+      {
         "domain": "www.blessbean.co.kr",
-        "sec": 91.4,
+        "sec": 90.8,
         "count": 128
       },
       {
         "domain": "www.cobeans.com",
-        "sec": 67.4,
+        "sec": 66.4,
         "count": 82
       },
       {
-        "domain": "wbeans.com",
-        "sec": 63.8,
-        "count": 42
+        "domain": "coffeeplant.co.kr",
+        "sec": 54.1,
+        "count": 46
       },
       {
-        "domain": "coffeeplant.co.kr",
-        "sec": 57.7,
-        "count": 46
+        "domain": "wbeans.com",
+        "sec": 53.8,
+        "count": 42
       }
     ]
   },

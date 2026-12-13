@@ -11,11 +11,13 @@
 **동작**
 requests.Session 과 같은 모양(get/headers)이라 수집기는 세션 생성 한 줄만 바꾼다.
 - 평소에는 단순 요청으로 받는다(빠름).
-- 응답이 봇 확인처럼 보이면 그 URL 만 헤드리스 크로미움으로 받고, 브라우저가 확인을 통과하며
-  받은 쿠키를 단순 요청 쪽에 넘긴다. 다음 요청은 다시 단순 요청으로 시도한다.
+- 응답이 봇 확인처럼 보이면 헤드리스 크로미움으로 받고, 그 쇼핑몰(호스트)은 이번 실행이
+  끝날 때까지 계속 브라우저로 받는다. (확인 통과 뒤 단순 요청으로 되돌아가면 카페24가 응답을
+  주지 않아 시간 초과가 났다 — 2026-12-13 운영 실행.)
 - playwright 가 설치돼 있지 않으면 기존과 똑같이 단순 요청 결과를 그대로 돌려준다.
 """
 import atexit
+from urllib.parse import urlparse
 
 import requests
 
@@ -117,13 +119,20 @@ class BrowserFallbackSession:
         self._browser_ok = None                 # None=아직 안 띄움, False=쓸 수 없음
         self._last_status = None
         self.browser_fetches = 0
+        self._browser_hosts = set()             # 봇 확인에 막힌 호스트 → 이후 브라우저로만
 
     def get(self, url, timeout=30, **kwargs):
+        host = urlparse(url).netloc
+        # 한 번 막힌 쇼핑몰은 이 실행이 끝날 때까지 계속 브라우저로 받는다.
+        # 브라우저가 확인을 통과한 뒤 단순 요청으로 되돌아가면 카페24가 응답을 주지 않아
+        # 시간 초과로 수집기가 죽었다(2026-12-13 오월의숲 운영 실행).
+        if host in self._browser_hosts:
+            return self._browser_get(url, timeout)
         r = self._http.get(url, timeout=timeout, **kwargs)
         if not looks_blocked(r) or not self._ensure_browser():
             return r
-        if self.browser_fetches == 0:
-            print('  🛡️ 봇 확인에 막혀 실제 브라우저로 받습니다')
+        print(f'  🛡️ 봇 확인에 막혀 {host} 는 이번 실행 동안 실제 브라우저로 받습니다')
+        self._browser_hosts.add(host)
         return self._browser_get(url, timeout)
 
     def _ensure_browser(self):

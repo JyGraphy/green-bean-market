@@ -23,7 +23,59 @@ from common import HEADERS
 
 CHALLENGE_HOSTS = ('veritas-hub.cafe24.com',)
 MIN_HTML = 1000          # 이보다 짧은 HTML 은 차단 응답으로 본다(블레스빈 29바이트 실측)
-CHALLENGE_WAIT_SEC = 20  # 봇 확인이 풀릴 때까지 기다리는 최대 시간
+CHALLENGE_WAIT_SEC = 30  # 봇 확인이 풀릴 때까지 기다리는 최대 시간(실측 통과 3~7초)
+
+# 브라우저는 프로세스당 하나만 띄워 세션들이 함께 쓴다. Playwright 동기 API 는 한
+# 프로세스에서 두 번 start 하면 실패한다.
+_SHARED = {'pw': None, 'browser': None, 'ua': None, 'failed': False}
+
+
+def _shared_browser():
+    """공용 브라우저와 그 브라우저에 맞는 User-Agent 를 돌려준다. 실패 시 (None, None).
+
+    **표시값(User-Agent)을 실제 브라우저와 일치시키는 게 핵심이다.** 2026-12-13 GitHub
+    Actions 실측(카페24 3곳 × 2회): 리눅스 브라우저가 '맥 크롬'이라고 밝히면 42초를 기다려도
+    전부 막혔고, 실제 버전에 맞춘 리눅스 표시값 + 새 헤드리스 모드는 전부 3~4초에 통과했다.
+    """
+    if _SHARED['failed']:
+        return None, None
+    if _SHARED['browser'] is not None:
+        return _SHARED['browser'], _SHARED['ua']
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        print('  ⚠️ 봇 확인에 막혔지만 playwright 가 없어 우회하지 못합니다 '
+              '(pip install playwright && python -m playwright install chromium)')
+        _SHARED['failed'] = True
+        return None, None
+    try:
+        pw = sync_playwright().start()
+        args = ['--disable-blink-features=AutomationControlled']
+        try:
+            # 새 헤드리스 모드(실제 크로미움). 구형 headless shell 보다 봇 판정이 덜하다.
+            browser = pw.chromium.launch(channel='chromium', headless=True, args=args)
+        except Exception:
+            browser = pw.chromium.launch(headless=True, args=args)
+        ua = ('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) '
+              f'Chrome/{browser.version} Safari/537.36')
+        _SHARED.update(pw=pw, browser=browser, ua=ua)
+        atexit.register(_close_shared)
+        return browser, ua
+    except Exception as e:
+        print(f'  ⚠️ 브라우저를 띄우지 못했습니다({type(e).__name__}: {e}) — 단순 요청 결과 사용')
+        _SHARED['failed'] = True
+        _close_shared()
+        return None, None
+
+
+def _close_shared():
+    for key, meth in (('browser', 'close'), ('pw', 'stop')):
+        try:
+            if _SHARED[key] is not None:
+                getattr(_SHARED[key], meth)()
+        except Exception:
+            pass
+        _SHARED[key] = None
 
 
 def _is_challenge_url(url):
@@ -61,7 +113,7 @@ class BrowserFallbackSession:
         self._http = requests.Session()
         self._http.headers.update(HEADERS)
         self.headers = self._http.headers      # 수집기의 session.headers.update(...) 호환
-        self._pw = self._browser = self._ctx = self._page = None
+        self._ctx = self._page = None
         self._browser_ok = None                 # None=아직 안 띄움, False=쓸 수 없음
         self._last_status = None
         self.browser_fetches = 0
@@ -77,27 +129,22 @@ class BrowserFallbackSession:
     def _ensure_browser(self):
         if self._browser_ok is not None:
             return self._browser_ok
-        try:
-            from playwright.sync_api import sync_playwright
-        except ImportError:
-            print('  ⚠️ 봇 확인에 막혔지만 playwright 가 없어 우회하지 못합니다 '
-                  '(pip install playwright && python -m playwright install chromium)')
+        browser, ua = _shared_browser()
+        if browser is None:
             self._browser_ok = False
             return False
         try:
-            self._pw = sync_playwright().start()
-            self._browser = self._pw.chromium.launch(
-                headless=True, args=['--disable-blink-features=AutomationControlled'])
-            self._ctx = self._browser.new_context(locale='ko-KR',
-                                                  user_agent=HEADERS['User-Agent'])
+            self._ctx = browser.new_context(locale='ko-KR', user_agent=ua)
             self._ctx.add_init_script(
                 "Object.defineProperty(navigator,'webdriver',{get:()=>undefined})")
             self._page = self._ctx.new_page()
             self._page.on('response', self._on_response)
-            atexit.register(self.close)
+            # 봇 확인 쿠키는 표시값에 묶일 수 있어, 단순 요청도 같은 표시값으로 맞춘다.
+            # 그래야 넘겨받은 쿠키로 다음 요청을 다시 빠른 단순 요청으로 받을 수 있다.
+            self._http.headers['User-Agent'] = ua
             self._browser_ok = True
         except Exception as e:
-            print(f'  ⚠️ 브라우저를 띄우지 못했습니다({type(e).__name__}: {e}) — 단순 요청 결과 사용')
+            print(f'  ⚠️ 브라우저 탭을 열지 못했습니다({type(e).__name__}: {e}) — 단순 요청 결과 사용')
             self.close()
             self._browser_ok = False
         return self._browser_ok
@@ -142,13 +189,13 @@ class BrowserFallbackSession:
             pass
 
     def close(self):
-        for obj, meth in ((self._browser, 'close'), (self._pw, 'stop')):
-            try:
-                if obj is not None:
-                    getattr(obj, meth)()
-            except Exception:
-                pass
-        self._browser = self._pw = self._ctx = self._page = None
+        """이 세션의 탭만 닫는다. 공용 브라우저는 프로세스 종료 시 닫힌다."""
+        try:
+            if self._ctx is not None:
+                self._ctx.close()
+        except Exception:
+            pass
+        self._ctx = self._page = None
 
 
 def browser_session():

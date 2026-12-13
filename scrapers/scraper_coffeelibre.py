@@ -9,6 +9,7 @@ import requests
 from bs4 import BeautifulSoup
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import abs_url
+from browser_session import browser_session
 
 STORE   = '커피리브레'
 BASE    = 'https://coffeelibre.kr'
@@ -117,8 +118,7 @@ def get_total_pages(html):
 
 def scrape():
     print(f"[{STORE}] 생두소분 스크래핑 시작 (cate_no=57)...")
-    session = requests.Session()
-    session.headers.update(HEADERS)
+    session = browser_session()   # 봇 확인에 막히면 그 페이지만 실제 브라우저로
 
     all_items = []
     page = 1

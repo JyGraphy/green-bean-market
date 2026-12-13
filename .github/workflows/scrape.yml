@@ -1,13 +1,50 @@
 name: 생두 데이터 자동 갱신
 
 on:
+  # ── 06시 정시 실행은 'API 호출(workflow_dispatch)'이 맡는다 ──────────────
+  # GitHub 예약 실행(schedule)은 "여유 있을 때" 돌아서 이 저장소에서는 매일
+  # 3~14시간 늦었다(2026-11~12 실측: 06시 예약 → 01:28~19:48 KST, 하루는 누락).
+  # API 로 실행을 요청하면 즉시 시작한다(실측: 요청 시각 = 시작 시각).
+  # 그래서 매일 06:00 KST 에 외부 예약이 API 로 이 워크플로를 실행하고,
+  # 아래 schedule 은 그 호출이 빠진 날을 위한 예비로만 남긴다.
   schedule:
-    # 매일 오전 6시 (KST = UTC+9, 즉 UTC 21:00 전날)
-    - cron: '0 21 * * *'
-  workflow_dispatch:  # 수동 실행 버튼
+    # 예비: 09:00 KST (UTC 00:00). 그날 이미 API 실행이 있었으면 gate 가 건너뛴다.
+    - cron: '0 0 * * *'
+  workflow_dispatch:  # API 호출 · 수동 실행 버튼
 
 jobs:
+  # 예비 예약 실행이 그날의 정시 실행과 겹치지 않게 한다. 건너뛰면 회색(skipped)으로
+  # 남고 빨간 X 가 되지 않는다. API·수동 실행은 항상 돈다.
+  gate:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - name: 오늘 이미 실행됐는지 확인 (예비 예약 실행만)
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          today=$(TZ=Asia/Seoul date +%F)
+          n=$(gh api "repos/${{ github.repository }}/actions/workflows/scrape.yml/runs?event=workflow_dispatch&per_page=20" \
+                --jq "[.workflow_runs[] | select(.run_started_at != null)
+                       | select((.run_started_at | fromdate + 32400 | strftime(\"%Y-%m-%d\")) == \"$today\")] | length")
+          echo "오늘($today KST) API/수동 실행 ${n}회"
+          if [ "${n:-0}" -gt 0 ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "⏭️ 오늘 이미 실행됨 — 예비 예약 실행은 건너뜁니다"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
   scrape:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     # run_all.py 안의 단계별 타임아웃이 1차 방어선이고, 이건 최후의 상한이다.
     # 기본값은 360분이라 파이프라인이 멈춰도 반나절을 붙잡고 있는다.
@@ -85,7 +122,7 @@ jobs:
           git config user.name "GreenBeanBot"
           git config user.email "bot@green-bean-market"
           git add data/products.json database.sql data/product_dates.json data/update_log.json data/products_web.json data/link_check.json data/process_enrich.json data/soldout_history.json vault/raw/qa/
-          git commit -m "자동 갱신: $(date '+%Y-%m-%d') 생두 데이터 업데이트"
+          git commit -m "자동 갱신: $(TZ=Asia/Seoul date '+%Y-%m-%d') 생두 데이터 업데이트"
 
           # 수집에 15분 남짓 걸리는 동안 다른 작업이 main 을 앞서 나가면 push 가
           # (fetch first) 로 거부되고, 그날 갱신분이 통째로 버려진다.

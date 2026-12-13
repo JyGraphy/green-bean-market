@@ -32,35 +32,60 @@ CATEGORY_CANDIDATES = [
     '60dc93d44b0e477c91b84a18aaefc200',
 ]
 
+def collect_direct():
+    """직접 접근으로 생두 카테고리를 수집한다. 못 받으면 NaverBlocked.
+
+    네이버는 차단 방식이 자주 바뀐다(429 → 로그인 월 → 2026-12 내부 API 404).
+    어떤 이유로든 직접 수집이 안 되면 '차단'으로 묶어 폴백/스킵으로 보낸다 —
+    그래야 클라우드에서 손쓸 수 없는 실패가 매일 빨간 X 를 만들지 않는다.
+    """
+    errs = []
+    for cat in CATEGORY_CANDIDATES:
+        print(f'  카테고리 {cat} 시도...')
+        try:
+            items = fetch_products(STORE_ID, category=cat)
+        except NaverBlocked:
+            raise
+        except Exception as e:
+            print(f'  실패: {e}')
+            errs.append(e)
+            continue
+        if items:
+            return items
+    raise NaverBlocked(f'직접 수집 0개 ({errs[-1] if errs else "빈 목록"})')
+
+
+def skip(msg):
+    print(f'⏭️  {STORE}: {msg} → 기존 데이터 보존, 스킵')
+    sys.exit(0)
+
+
 if __name__ == '__main__':
     print(f'[{STORE}] 시작...')
-    items = []
     try:
-        for cat in CATEGORY_CANDIDATES:
-            print(f'  카테고리 {cat} 시도...')
-            try:
-                items = fetch_products(STORE_ID, category=cat)
-            except NaverBlocked:
-                raise  # 차단은 카테고리 문제가 아님 — 즉시 폴백/스킵 처리로
-            except Exception as e:
-                print(f'  실패: {e}')
-                items = []
-            if items:
-                break
+        items = collect_direct()
     except NaverBlocked as e:
-        print(f'⚠️  {STORE}: 직접 접근 차단됨 — {e}')
+        print(f'⚠️  {STORE}: 직접 접근 불가 — {e}')
         if not naver_openapi.have_keys():
-            print(f'⏭️  {STORE}: NAVER_CLIENT_ID/SECRET 미설정 → 기존 데이터 보존, 스킵')
-            sys.exit(0)
+            skip('NAVER_CLIENT_ID/SECRET 미설정')
         # 원두·드립백 등 로스팅 제품 판매몰이므로 상품명에 '생두'가 있는 것만 수집.
         # 실측(2026-07): 생두 카테고리 상품이 네이버쇼핑 검색에 미노출 → 0개면 스킵.
         # 이 store의 정밀 수집은 가정용 IP에서 scripts/update_smartstore_local.py 사용.
         print(f'[{STORE}] 공식 오픈API로 폴백 (생두 상품만)...')
-        items = naver_openapi.fetch_store_products(MALL_NAMES, require_keyword='생두')
+        try:
+            items = naver_openapi.fetch_store_products(MALL_NAMES, require_keyword='생두')
+        except Exception as e2:
+            skip(f'오픈API 오류 ({e2})')
         if not items:
-            print(f'⏭️  {STORE}: 오픈API에서 생두 상품 0개 (검색 미노출) — 기존 데이터 보존, 스킵')
-            sys.exit(0)
+            skip('오픈API에서 생두 상품 0개 (검색 미노출)')
         for it in items:
             it['price'] = normalize_price_1kg(it['name'], it['price'])
     print(f'[{STORE}] 총 {len(items)}개')
-    save(STORE, items, ID_START)
+    try:
+        save(STORE, items, ID_START)
+    except SystemExit as e:
+        # 가드(0개·50% 미만 급감)가 막았으면 기존 데이터가 그대로 남는다.
+        # 네이버 결과는 클라우드에서 불완전하게 오는 일이 잦아 실패가 아닌 스킵으로 둔다.
+        if e.code:
+            skip('수집 결과가 기존보다 크게 적어 저장 가드가 덮어쓰기를 막음')
+        raise

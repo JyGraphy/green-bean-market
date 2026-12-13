@@ -141,6 +141,8 @@ jobs:
             "모모스커피") S=scrapers/scraper_momos.py ;;
             "커피리브레") S=scrapers/scraper_coffeelibre.py ;;
             "캅카와") S=scrapers/scraper_kapkawa.py ;;
+            "오월의숲") S=scrapers/scraper_mayforest.py ;;
+            "블레스빈") S=scrapers/scraper_blessbean.py ;;
             *) echo "::error::재실행 대상 스크래퍼가 매핑돼 있지 않습니다"; exit 1 ;;
           esac
           echo "재실행: $S"

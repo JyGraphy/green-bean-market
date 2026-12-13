@@ -1,38 +1,68 @@
 #!/usr/bin/env python3
-"""임시 드라이런(머지 안 함): 브라우저 폴백 세션으로 네 수집기를 저장 없이 돌려 현재 데이터와 비교."""
+"""임시 진단(머지 안 함): 브라우저로 받은 페이지를 각 수집기 파싱 규칙이 왜 못 읽는가."""
 import json
 import os
+import re
 import subprocess
 import sys
-import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'scrapers'))
 subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'playwright'], check=True)
 subprocess.run([sys.executable, '-m', 'playwright', 'install', '--with-deps', 'chromium'],
                check=True, stdout=subprocess.DEVNULL)
+import requests  # noqa: E402
+from bs4 import BeautifulSoup  # noqa: E402
+from browser_session import BrowserFallbackSession  # noqa: E402
+from common import HEADERS, get_total_pages  # noqa: E402
 
 data = json.load(open(os.path.join(ROOT, 'data', 'products.json'), encoding='utf-8'))['products']
-summary = []
-for mod, store in [('scraper_kapkawa', '캅카와'), ('scraper_mayforest', '오월의숲'),
-                   ('scraper_coffeelibre', '커피리브레'), ('scraper_blessbean', '블레스빈')]:
-    print('\n' + '=' * 70 + f'\n▶ {store}')
-    t0 = time.time()
-    try:
-        m = __import__(mod)
-        items = m.scrape(dry=True) if mod == 'scraper_kapkawa' else m.scrape()
-    except Exception as e:
-        print(f'  ❌ {type(e).__name__}: {e}')
-        items = []
-    sec = time.time() - t0
-    cur = [p for p in data if p['store'] == store]
-    cur_urls = {p['url'] for p in cur}
-    new_urls = {i['url'] for i in items}
-    sold = sum(1 for i in items if i.get('is_soldout'))
-    print(f'  → {len(items)}개 수집 (품절 {sold}) | 현재 데이터 {len(cur)}개 | {sec:.0f}초')
-    print('  예시:', [(i['name'][:28], i.get('price')) for i in items[:3]])
-    print(f'  URL 겹침 {len(cur_urls & new_urls)} / 새로 생김 {len(new_urls - cur_urls)} / 빠짐 {len(cur_urls - new_urls)}')
-    summary.append((store, len(items), len(cur), round(sec)))
-print('\n' + '=' * 70)
-for s in summary:
-    print('요약', s)
+bs = BrowserFallbackSession()
+assert bs._ensure_browser()
+
+
+def B(url):
+    r = bs._browser_get(url, 30)
+    return r.text, r.url, r.status_code
+
+
+print('\n===== 블레스빈: 단순 요청 표시값별 응답 크기')
+for label, ua in [('Mac', HEADERS['User-Agent']), ('Linux', bs._http.headers['User-Agent']),
+                  ('Windows', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36')]:
+    sizes = []
+    for _ in range(3):
+        try:
+            sizes.append(len(requests.get('https://www.blessbean.co.kr/shop/list-20?page=1',
+                                          headers={'User-Agent': ua}, timeout=20).text))
+        except Exception as e:
+            sizes.append(type(e).__name__)
+    print(f'  {label}: {sizes}')
+h, u, st = B('https://www.blessbean.co.kr/shop/list-20?page=1')
+soup = BeautifulSoup(h, 'html.parser')
+print(f'  브라우저: {st} {u[:60]} {len(h):,}B 제목={soup.title.get_text(strip=True)[:30] if soup.title else "-"!r}')
+print('  a[href*=ca_id]:', len(soup.select('a[href*="ca_id"]')), '| a[href*=/shop/]:', len(soup.select('a[href*="/shop/"]')))
+print('  /shop/ 링크 예:', [a.get('href')[:70] for a in soup.select('a[href*="/shop/"]')[:6]])
+
+print('\n===== 커피리브레 cate_no=57')
+h, u, st = B('https://coffeelibre.kr/product/list.html?cate_no=57&page=1')
+soup = BeautifulSoup(h, 'html.parser')
+anc = soup.select('a[href*="product_no"]')
+print(f'  {st} {len(h):,}B  a[href*=product_no] {len(anc)}개, 총페이지 {get_total_pages(h)}')
+print('  앵커 텍스트 예:', [a.get_text(" ", strip=True)[:40] for a in anc[:12]])
+print('  저장된 이름 예:', [p['name'][:30] for p in data if p['store'] == '커피리브레'][:5])
+
+print('\n===== 오월의숲 cate_no=50')
+for pg in (1, 2):
+    h, u, st = B(f'https://mayforest.kr/product/list.html?cate_no=50&page={pg}')
+    soup = BeautifulSoup(h, 'html.parser')
+    lis = soup.select('.xans-product-listnormal ul.prdList > li')
+    pages = sorted(set(re.findall(r'[?&]page=(\d+)', h)))
+    print(f'  page{pg}: {st} {u[:70]} li {len(lis)}개, get_total_pages={get_total_pages(h)}, page= 값들 {pages[:10]}')
+print('  저장 URL 예:', [p['url'][:80] for p in data if p['store'] == '오월의숲'][:2])
+
+print('\n===== 캅카와 URL 형식')
+import scraper_kapkawa as K  # noqa: E402
+h, u, st = B('https://kapkawa.com/product/list.html?cate_no=25&page=1')
+got = K.parse_list(h)
+print('  새 URL 예:', [g['url'][:90] for g in got[:3]])
+print('  저장 URL 예:', [p['url'][:90] for p in data if p['store'] == '캅카와'][:3])

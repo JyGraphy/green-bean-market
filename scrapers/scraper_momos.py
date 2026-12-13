@@ -27,6 +27,14 @@ category 가 비면 **전체 카탈로그**를 돌려준다(2026-08-25 실측 21
 목록의 `.prod_icon.sold_out` 은 전 카드에 렌더되는 숨은 템플릿이라 신뢰 불가.
 대신 **상세페이지 서버 HTML 의 "is_soldout":true/false** 가 상품별 권위 신호다
 (JS 없이 나온다). add_soldout() 이 수집된 생두마다 상세페이지를 받아 채운다.
+
+**2026-12-13 생두 카테고리 기준으로 전환**
+전체 카탈로그 방식은 모모스가 **단종 생두를 삭제하지 않고 생두 목록에서만 내리는**
+상품까지 계속 가져왔다(실측: 카탈로그 [생두] 120개 중 생두 카테고리엔 71개만 있고,
+나머지 45개는 전부 품절된 지난 시즌 로트). 그래서 "쇼핑몰에서 사라지면 목록에서 제외"
+규칙이 작동하지 않았다. 이제 /greenbean 페이지에 등장하는 category 코드 중
+**[생두] 상품이 대부분인 카테고리**를 매번 찾아 그 카테고리만 수집한다(코드를 고정하면
+모모스가 개편할 때 조용히 0개가 된다). 못 찾으면 전체 카탈로그로 폴백한다.
 """
 import json
 import os
@@ -49,6 +57,10 @@ ID_START = 101          # 모모스 ID 구간 시작 (alloc_ids 가 충돌은 �
 MAX_PAGES = 40          # 폭주 방지 (전체 카탈로그 ~200개 / pagesize)
 PAGE_SIZE = 100         # 전체를 몇 번의 요청으로 훑는다
 IDX_RE = re.compile(r'[?&]idx=(\d+)')
+CATEGORY_RE = re.compile(r's20\d{6}[0-9a-f]{6,}')
+# 생두 카테고리 판정: [생두] 표기 비율과 최소 개수 (드립백·원두 카테고리를 거른다)
+GB_MIN_RATIO = 0.8
+GB_MIN_COUNT = 10
 # 상세페이지 서버 HTML 에 들어 있는 권위 있는 품절 플래그 (2026-08-25 실측).
 SOLDOUT_RE = re.compile(r'"is_soldout"\s*:\s*(true|false)')
 
@@ -141,15 +153,45 @@ def parse_cards(html):
     return items
 
 
-def fetch_all_products(session):
-    """category 를 비워 전체 카탈로그를 페이지네이션으로 받는다.
+def find_greenbean_category(session):
+    """/greenbean 페이지의 category 코드 중 [생두] 상품이 대부분인 카테고리를 찾는다.
 
-    category='' → 전체 상품(2026-08-25 실측 214개). 위젯 category/widget_code 에
-    의존하지 않아 모모스가 위젯을 다시 만들어도 영향받지 않는다.
+    → (코드, [생두] 개수) 또는 None. 코드를 고정하지 않는 이유는 모모스가 섹션을
+    다시 만들면 코드가 바뀌기 때문이다. 판정은 1페이지(최대 PAGE_SIZE개) 기준.
+    """
+    try:
+        html = session.get(BASE + LANDING, timeout=25).text
+    except requests.RequestException as e:
+        print(f'  생두 카테고리 탐색 실패: {type(e).__name__}: {e}')
+        return None
+    best = None
+    for code in sorted(set(CATEGORY_RE.findall(html))):
+        try:
+            r = session.get(BASE + AJAX_PATH, timeout=25,
+                            params={'category': code, 'page': 1, 'pagesize': PAGE_SIZE,
+                                    'sort': 'recent'},
+                            headers={'X-Requested-With': 'XMLHttpRequest',
+                                     'Accept': 'application/json',
+                                     'Referer': BASE + LANDING})
+            names = [it['name'] for it in parse_cards(r.json().get('html') or '')]
+        except Exception:
+            continue
+        tagged = sum(1 for n in names if '[생두]' in n)
+        if names and tagged >= GB_MIN_COUNT and tagged / len(names) >= GB_MIN_RATIO:
+            if best is None or tagged > best[1]:
+                best = (code, tagged)
+        time.sleep(0.2)
+    return best
+
+
+def fetch_products(session, category=''):
+    """목록 AJAX 를 페이지네이션으로 받는다.
+
+    category='' → 전체 카탈로그(폴백용), 코드 → 그 카테고리 상품만.
     """
     items, seen = [], set()
     for page in range(1, MAX_PAGES + 1):
-        q = {'category': '', 'page': page, 'pagesize': PAGE_SIZE, 'sort': 'recent'}
+        q = {'category': category, 'page': page, 'pagesize': PAGE_SIZE, 'sort': 'recent'}
         try:
             r = session.get(BASE + AJAX_PATH, params=q, timeout=25,
                             headers={'X-Requested-With': 'XMLHttpRequest',
@@ -179,7 +221,17 @@ def scrape():
     session = requests.Session()
     session.headers.update(HEADERS)
 
-    items = fetch_all_products(session)
+    found = find_greenbean_category(session)
+    items = []
+    if found:
+        code, tagged = found
+        print(f'  생두 카테고리 {code} 사용 ([생두] {tagged}개)')
+        items = fetch_products(session, code)
+    if not items:
+        # 생두 카테고리를 못 찾으면 전체 카탈로그로 폴백한다. 단종 상품이 섞일 수 있지만
+        # 0개로 비우는 것보다 낫다. 로그로 크게 남겨 다음 점검에서 보이게 한다.
+        print('  ⚠️ 생두 카테고리를 찾지 못함 — 전체 카탈로그로 폴백(단종 상품이 섞일 수 있음)')
+        items = fetch_products(session, '')
 
     if not items:
         # 전체 조회가 빈손이면 랜딩/그리드 페이지에 그려진 첫 화면 분량만 건진다.

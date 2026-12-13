@@ -1,124 +1,76 @@
 #!/usr/bin/env python3
-"""모모스 스크래퍼 드라이런 + 두 가지 검증.
+"""임시 점검 (머지 안 함): 커피리브레·오월의숲 링크 실태 + 커피리브레 새 구조 + 오월의숲 감소 확인."""
+import json, os, sys, re
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'scrapers'))
+import requests
+from common import HEADERS
+import browser_session as bs
 
-새 스크래퍼(`scrapers/scraper_momos.py`, 아임웹 대응)는 28개를 수집한다(기존 115개).
-그대로 밀어넣기 전에 두 가지를 확인해야 한다.
+P = json.load(open('data/products.json'))['products']
+def urls(store): return [p['url'] for p in P if p['store'] == store]
 
-① **28개가 진짜 전부인가** — 목록 AJAX 가 페이징을 실제로 하는지 검증한다.
-   pagesize 를 작게 줘서 page1/page2 가 서로 다른 상품을 주면 페이징이 동작하는
-   것이고, 그렇다면 pagesize=98 로 받은 28개가 전량이다.
-   (페이징이 아예 안 먹는 거라면 28개는 '첫 화면 분량'일 뿐이다.)
+print('=== 1. 일반 요청으로 저장 링크 열기 ===')
+for store in ('커피리브레', '오월의숲', '캅카와'):
+    for u in urls(store)[:2]:
+        for m in ('head', 'get'):
+            try:
+                r = requests.request(m, u, headers=HEADERS, timeout=20, allow_redirects=True)
+                print(f'{store} {m.upper()} {r.status_code} hist={[h.status_code for h in r.history]} final={r.url[:110]} len={len(r.content)}')
+            except Exception as e:
+                print(f'{store} {m.upper()} ERR {type(e).__name__}')
 
-② **28개 전부 품절로 잡힌 것이 사실인가** — 전 상품 100% 품절은 이 저장소가
-   여러 번 겪은 '숨겨진 템플릿 배지' 오탐의 전형적 신호다(common.is_soldout_block
-   주석 참고: cafe24 btnSoldout, godomall div.soldout 사례). 배지 요소의 style /
-   부모 클래스를 실제로 찍어 확인한다.
+print('\n=== 2. 브라우저로 저장 링크 열기 ===')
+s = bs.browser_session()
+for store in ('커피리브레', '오월의숲'):
+    for u in urls(store)[:3]:
+        try:
+            r = s._browser_get(u, 30) if s._ensure_browser() else None
+            t = re.search(r'<title>(.*?)</title>', r.text, re.S)
+            print(f'{store} {r.status_code} final={r.url[:100]} title={(t.group(1).strip() if t else "")[:60]} len={len(r.text)} 가격={"원" in r.text}')
+        except Exception as e:
+            print(f'{store} ERR {e}')
 
-Claude Code 세션은 쇼핑몰 접근이 403이라 GitHub Actions 에서 실행한다.
-"""
-from __future__ import annotations
+print('\n=== 3. 커피리브레 구조 ===')
+home = s._browser_get('https://coffeelibre.kr/', 30)
+links = sorted(set(re.findall(r'href="([^"]*(?:cate_no=\d+|/category/[^"]+))"', home.text)))
+for l in links[:80]: print('  cat', l)
+for txt in set(re.findall(r'>([^<>]{0,20}생두[^<>]{0,20})<', home.text)): print('  생두텍스트', txt.strip())
+for u in ('https://coffeelibre.kr/product/list.html?cate_no=57', 'https://coffeelibre.kr/category/생두소분/57/'):
+    r = s._browser_get(u, 30)
+    pa = re.findall(r'href="([^"]*/product/[^"]+)"', r.text)
+    print(f'  LIST {u} → {r.status_code} final={r.url} len={len(r.text)} product링크={len(pa)}')
+    for x in sorted(set(pa))[:15]: print('     ', x[:140])
+    for txt in re.findall(r'\[소분\][^<]{0,60}', r.text)[:10]: print('     소분:', txt)
+    if 'list' in u:
+        # 목록을 그리는 스크립트/AJAX 흔적
+        for k in re.findall(r'(/exec/front/[^"\']+|/api/[^"\']+|xans-product-listnormal[^"\']*)', r.text)[:15]: print('     js:', k)
+# 렌더된 DOM + 네트워크 요청
+pg = s._page
+reqs = []
+pg.on('request', lambda rq: reqs.append(rq.url) if rq.resource_type in ('xhr', 'fetch', 'document') else None)
+pg.goto('https://coffeelibre.kr/product/list.html?cate_no=57', wait_until='networkidle', timeout=60000)
+pg.wait_for_timeout(4000)
+pg.mouse.wheel(0, 20000); pg.wait_for_timeout(3000)
+an = pg.eval_on_selector_all('a', "els => els.map(e => [e.href, (e.innerText||'').trim().slice(0,60)])")
+prod = [a for a in an if 'product' in a[0] and a[1]]
+print(f'  DOM a={len(an)} product+text={len(prod)} url={pg.url}')
+for a in prod[:40]: print('     ', a[1], '|', a[0][:120])
+print('  menu:', [a for a in an if '생두' in a[1]][:20])
+for u in reqs[:40]: print('   req', u[:150])
 
-import json
-import os
-import re
-import sys
-from collections import Counter
-
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, 'scrapers'))
-
-import requests  # noqa: E402
-from bs4 import BeautifulSoup  # noqa: E402
-
-import scraper_momos as M  # noqa: E402
-from common import HEADERS, to_products  # noqa: E402
-
-
-def check_paging():
-    print('=' * 60)
-    print('① 목록 AJAX 페이징이 실제로 동작하는가')
-    s = requests.Session()
-    s.headers.update(HEADERS)
-    html = s.get(M.BASE + M.LIST_PATH, timeout=25).text
-    params = M.extract_ajax_params(html)
-    if not params:
-        print('   파라미터 추출 실패 — 확인 불가')
-        return
-    for size in ('6', '98'):
-        seen = {}
-        for page in (1, 2, 3):
-            q = dict(params, page=page, pagesize=size)
-            r = s.get(M.BASE + M.AJAX_PATH, params=q, timeout=25,
-                      headers={'X-Requested-With': 'XMLHttpRequest',
-                               'Referer': M.BASE + M.LIST_PATH})
-            ids = sorted(set(re.findall(r'[?&]idx=(\d+)', (r.json() or {}).get('html') or '')))
-            seen[page] = set(ids)
-            print(f'   pagesize={size:>2} page={page} → {len(ids)}개 {ids[:6]}')
-        p1, p2 = seen.get(1, set()), seen.get(2, set())
-        if p2 - p1:
-            print(f'   → pagesize={size}: page2 에 새 상품 {len(p2 - p1)}개 — 페이징 동작함')
-        else:
-            print(f'   → pagesize={size}: page2 가 page1 과 동일 — 페이징 무시됨')
-        print(f'   → pagesize={size} 합계 고유: {len(p1 | p2 | seen.get(3, set()))}개')
-
-
-def check_soldout():
-    print('\n' + '=' * 60)
-    print('② 품절 배지가 진짜인가 (전 상품 품절 = 템플릿 오탐 의심)')
-    s = requests.Session()
-    s.headers.update(HEADERS)
-    soup = BeautifulSoup(s.get(M.BASE + M.LIST_PATH, timeout=25).text, 'html.parser')
-    cards = soup.select('div.shop-item, div._shop_item')
-    print(f'   카드 {len(cards)}개')
-    with_badge = 0
-    for i, card in enumerate(cards[:6]):
-        h = card.find(['h2', 'h3'])
-        name = h.get_text(' ', strip=True)[:44] if h else '?'
-        badges = card.select('.prod_icon')
-        info = []
-        for b in badges:
-            info.append(f'class={b.get("class")} style={b.get("style")!r} '
-                        f'text={b.get_text(" ", strip=True)[:14]!r}')
-        if card.select_one('.prod_icon.sold_out'):
-            with_badge += 1
-        print(f'   [{i}] {name:44} 배지 {len(badges)}개')
-        for x in info:
-            print(f'        {x}')
-    total_badge = sum(1 for c in cards if c.select_one('.prod_icon.sold_out'))
-    print(f'   → .prod_icon.sold_out 보유 카드: {total_badge}/{len(cards)}')
-    if cards and total_badge == len(cards):
-        print('   ⚠️ 전 상품이 배지를 가짐 = 숨겨진 템플릿. 이 신호는 신뢰할 수 없다.')
-
-    # 상세 페이지에서 실제 구매 가능 여부 확인 (표본 3건)
-    print('\n   상세 페이지 표본 확인:')
-    links = [a['href'] for a in soup.find_all('a', href=True) if M.IDX_RE.search(a['href'])]
-    for href in list(dict.fromkeys(links))[:3]:
-        d = BeautifulSoup(s.get(M.BASE + href, timeout=25).text, 'html.parser')
-        t = d.find('title')
-        btn = d.select('.btn_buy, ._buy_btn, .item-buy, [class*=soldout], [class*=sold_out]')
-        marks = [f'{b.get("class")}|{(b.get("style") or "")[:24]}' for b in btn[:4]]
-        print(f'      {href} · {t.get_text(strip=True)[:44] if t else "-"}')
-        print(f'         구매/품절 관련 요소: {marks}')
-
-
-def dry_run():
-    print('\n' + '=' * 60)
-    print('③ 드라이런 (저장하지 않음)')
-    items = M.scrape()
-    with open(os.path.join(ROOT, 'data', 'products.json'), encoding='utf-8') as f:
-        data = json.load(f)
-    old = [p for p in data['products'] if p['store'] == M.STORE]
-    existing_ids = {p['id'] for p in data['products'] if p['store'] != M.STORE}
-    products = to_products(items, M.STORE, M.ID_START, existing_ids)
-
-    print(f'\n기존 {len(old)}개 → 신규 {len(products)}개 (급감 임계 {int(len(old) * 0.5)}개)')
-    print(f'원산지: {dict(Counter(p["origin"] for p in products).most_common(12))}')
-    print(f'가공방식: {dict(Counter(p["process"] for p in products).most_common())}')
-    print(f'품절 표시: {sum(1 for p in products if p["is_soldout"])}개')
-    print(f'상대경로 url: {sum(1 for p in products if not str(p["url"]).startswith("http"))}건 (0이어야 함)')
-
-
-if __name__ == '__main__':
-    check_paging()
-    check_soldout()
-    dry_run()
+print('\n=== 4. 오월의숲 감소 확인 ===')
+import scraper_mayforest as mf
+cur = mf.scrape()
+cur_keys = {i['url'].split('?')[0] for i in cur}
+print(f'  현재 수집 {len(cur)}개')
+old = [p for p in P if p['store'] == '오월의숲']
+gone = [p for p in old if p['url'].split('?')[0] not in cur_keys]
+print(f'  저장 {len(old)}개 중 현재 목록에 없는 것 {len(gone)}개')
+for p in gone:
+    try:
+        r = s._browser_get(p['url'], 30)
+        t = re.search(r'<title>(.*?)</title>', r.text, re.S)
+        sold = bool(re.search(r'품절|SOLD ?OUT', r.text, re.I))
+        print(f'   {r.status_code} 품절문구={sold} len={len(r.text)} {p["name"][:40]} | {(t.group(1).strip() if t else "")[:40]} | final={r.url[:80]}')
+    except Exception as e:
+        print('   ERR', p['name'][:40], e)

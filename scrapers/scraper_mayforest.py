@@ -86,16 +86,19 @@ def parse(html):
 def scrape():
     print(f"[{STORE}] 시작...")
     s = browser_session()   # 봇 확인에 막히면 그 페이지만 실제 브라우저로
-    all_items, page, total = [], 1, 1
-    while True:
+    # 빈 페이지(또는 새 상품 없는 페이지)가 나올 때까지 넘긴다. 브라우저로 받은 화면에는
+    # 'page=' 링크가 없어 총 페이지 수를 1로 잘못 읽었다(2026-12-13 실측: 1쪽 12개, 2쪽 4개).
+    all_items, seen_urls = [], set()
+    for page in range(1, 31):
         html = fetch(URL.format(page=page), s)
-        if page == 1: total = get_total_pages(html)
         items = parse(html)
-        if not items and page > 1: break
-        all_items.extend(items)
-        print(f"  p{page}/{total} → {len(items)}개")
-        if page >= total: break
-        page += 1; time.sleep(0.8)
+        fresh = [i for i in items if i['url'].split('?')[0] not in seen_urls]
+        if not fresh:
+            break
+        seen_urls.update(i['url'].split('?')[0] for i in fresh)
+        all_items.extend(fresh)
+        print(f"  p{page} → {len(fresh)}개")
+        time.sleep(0.8)
     seen, unique = set(), []
     for i in all_items:
         key = i['url'].split('?')[0]  # 쿼리스트링(display 변형) 제거 후 중복 제거

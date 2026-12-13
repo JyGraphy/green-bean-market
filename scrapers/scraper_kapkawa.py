@@ -29,6 +29,7 @@ from common import (HEADERS, abs_url, clean_name, guess_process, is_non_bean,
                     to_products, update_json)
 
 import requests
+from browser_session import browser_session
 from bs4 import BeautifulSoup
 
 STORE = '캅카와'
@@ -198,8 +199,7 @@ def report(products: list[dict], stat: dict) -> None:
 
 def scrape(dry: bool = False):
     print(f'[{STORE}] 수집 시작...')
-    s = requests.Session()
-    s.headers.update(HEADERS)
+    s = browser_session()   # 봇 확인에 막히면 그 페이지만 실제 브라우저로
     raw = fetch_all(s)
     products, stat = normalize(raw)
     report(products, stat)

@@ -27,7 +27,10 @@ jobs:
 
       - name: 의존성 설치
         run: |
-          pip install requests beautifulsoup4 lxml
+          pip install requests beautifulsoup4 lxml playwright
+          # 봇 확인을 켠 쇼핑몰(카페24 veritas 등)은 실제 브라우저로만 열린다.
+          # scrapers/browser_session.py 가 막힌 페이지만 이 브라우저로 받는다.
+          python -m playwright install --with-deps chromium
 
       # 일부 스크래퍼가 실패해도(SystemExit) 정상 수집된 store는 커밋해야 하므로
       # continue-on-error로 잡고, 결과는 마지막 스텝에서 표면화한다.

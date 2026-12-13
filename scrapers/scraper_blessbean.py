@@ -4,6 +4,7 @@
 import re, time, sys
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from common import *
+from browser_session import browser_session
 from bs4 import BeautifulSoup
 
 STORE    = '블레스빈'
@@ -55,7 +56,7 @@ def fetch_price(url, session):
 
 def scrape():
     print(f"[{STORE}] 시작...")
-    s = new_session()
+    s = browser_session()   # 봇 확인에 막히면 그 페이지만 실제 브라우저로
     all_items, page, total = [], 1, 1
     while True:
         try:

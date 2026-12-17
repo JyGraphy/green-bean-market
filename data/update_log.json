@@ -1,5 +1,10 @@
 {
-  "updated_at": "2026-12-17T17:01:37Z",
-  "stores": [],
-  "total_new": 0
+  "updated_at": "2026-12-17T17:08:06Z",
+  "stores": [
+    {
+      "name": "커피리브레",
+      "new_count": 90
+    }
+  ],
+  "total_new": 90
 }

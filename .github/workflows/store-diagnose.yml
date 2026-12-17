@@ -55,9 +55,10 @@ jobs:
       - name: 의존성 설치
         run: pip install requests beautifulsoup4 lxml
 
-      # 재수집하는 수집기가 봇 확인에 막히면 browser_session 이 실제 브라우저를 쓴다.
-      - name: 브라우저 설치 (재수집 시)
-        if: github.event.inputs.rescrape == 'true'
+      # 수집기가 봇 확인에 막히면 browser_session 이 실제 브라우저를 쓴다.
+      # 재수집·탐색·드라이런 모두 수집기를 돌리므로 셋 다 설치한다.
+      - name: 브라우저 설치 (수집기를 돌릴 때)
+        if: github.event.inputs.rescrape == 'true' || github.event.inputs.explore == 'true' || github.event.inputs.dryrun_scraper != ''
         run: |
           pip install playwright
           python -m playwright install --with-deps chromium
@@ -140,6 +141,8 @@ jobs:
             "모모스커피") S=scrapers/scraper_momos.py ;;
             "커피리브레") S=scrapers/scraper_coffeelibre.py ;;
             "캅카와") S=scrapers/scraper_kapkawa.py ;;
+            "오월의숲") S=scrapers/scraper_mayforest.py ;;
+            "블레스빈") S=scrapers/scraper_blessbean.py ;;
             *) echo "::error::재실행 대상 스크래퍼가 매핑돼 있지 않습니다"; exit 1 ;;
           esac
           echo "재실행: $S"

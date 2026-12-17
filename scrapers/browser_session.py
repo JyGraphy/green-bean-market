@@ -14,9 +14,14 @@ requests.Session 과 같은 모양(get/headers)이라 수집기는 세션 생성
 - 응답이 봇 확인처럼 보이면 헤드리스 크로미움으로 받고, 그 쇼핑몰(호스트)은 이번 실행이
   끝날 때까지 계속 브라우저로 받는다. (확인 통과 뒤 단순 요청으로 되돌아가면 카페24가 응답을
   주지 않아 시간 초과가 났다 — 2026-12-13 운영 실행.)
+- 브라우저가 그 쇼핑몰의 확인을 한 번 통과하면, 다음 페이지부터는 화면을 그리지 않고 브라우저의
+  쿠키로 HTML 만 받는다(브라우저 요청 컨텍스트). 탭 이동보다 몇 배 빠르다(2026-12-17 실측:
+  커피리브레 상세 40개 20초). 이 빠른 경로가 확인 페이지를 받으면 그 페이지만 탭으로 다시 연다.
 - playwright 가 설치돼 있지 않으면 기존과 똑같이 단순 요청 결과를 그대로 돌려준다.
+- `BROWSER_EXECUTABLE` 환경변수로 크로미움 실행 파일을 지정할 수 있다(로컬 점검용).
 """
 import atexit
+import os
 from urllib.parse import urlparse
 
 import requests
@@ -53,11 +58,16 @@ def _shared_browser():
     try:
         pw = sync_playwright().start()
         args = ['--disable-blink-features=AutomationControlled']
-        try:
-            # 새 헤드리스 모드(실제 크로미움). 구형 headless shell 보다 봇 판정이 덜하다.
-            browser = pw.chromium.launch(channel='chromium', headless=True, args=args)
-        except Exception:
-            browser = pw.chromium.launch(headless=True, args=args)
+        exe = os.environ.get('BROWSER_EXECUTABLE')
+        if exe:
+            browser = pw.chromium.launch(executable_path=exe, headless=True,
+                                         args=args + ['--no-sandbox'])
+        else:
+            try:
+                # 새 헤드리스 모드(실제 크로미움). 구형 headless shell 보다 봇 판정이 덜하다.
+                browser = pw.chromium.launch(channel='chromium', headless=True, args=args)
+            except Exception:
+                browser = pw.chromium.launch(headless=True, args=args)
         ua = ('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) '
               f'Chrome/{browser.version} Safari/537.36')
         _SHARED.update(pw=pw, browser=browser, ua=ua)
@@ -120,6 +130,7 @@ class BrowserFallbackSession:
         self._last_status = None
         self.browser_fetches = 0
         self._browser_hosts = set()             # 봇 확인에 막힌 호스트 → 이후 브라우저로만
+        self._passed_hosts = set()              # 브라우저가 확인을 통과한 호스트 → 빠른 경로
 
     def get(self, url, timeout=30, **kwargs):
         host = urlparse(url).netloc
@@ -167,6 +178,25 @@ class BrowserFallbackSession:
             pass
 
     def _browser_get(self, url, timeout):
+        if urlparse(url).netloc in self._passed_hosts:
+            r = self._fast_get(url, timeout)
+            if r is not None:
+                return r
+        return self._page_get(url, timeout)
+
+    def _fast_get(self, url, timeout):
+        """확인을 통과한 쿠키로 HTML 만 받는다. 확인 페이지·짧은 응답·오류면 None."""
+        try:
+            resp = self._ctx.request.get(url, timeout=max(timeout, 30) * 1000)
+            text = resp.text()
+        except Exception:
+            return None
+        if _is_challenge_url(resp.url) or len(text) < MIN_HTML:
+            return None
+        self.browser_fetches += 1
+        return _BrowserResponse(resp.url, resp.status, text)
+
+    def _page_get(self, url, timeout):
         self._last_status = None
         try:
             self._page.goto(url, wait_until='domcontentloaded', timeout=max(timeout, 30) * 1000)
@@ -186,6 +216,8 @@ class BrowserFallbackSession:
         self.browser_fetches += 1
         self._share_cookies()
         status = 403 if _is_challenge_url(final_url) else (self._last_status or 200)
+        if status < 400:
+            self._passed_hosts.add(urlparse(final_url).netloc)
         return _BrowserResponse(final_url, status, html)
 
     def _share_cookies(self):

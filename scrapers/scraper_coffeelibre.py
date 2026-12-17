@@ -1,11 +1,19 @@
 """
-커피리브레 생두소분 스크래퍼
-URL: https://coffeelibre.kr/product/list.html?cate_no=57
-플랫폼: Cafe24 (서버렌더링)
-[소분] 태그가 붙은 상품 = 1kg 단위 구매 가능
+커피리브레 생두 스크래퍼
+URL: https://coffeelibre.kr/product/list.html?cate_no=56  ('생두' 카테고리)
+플랫폼: Cafe24 (서버렌더링, 봇 확인 → browser_session)
+
+**2026-12-17 구조 변경 대응**
+예전에는 1kg 단위 상품이 '생두소분'(cate_no=57)에 `[소분]` 태그로 따로 올라왔다. 이 카테고리가
+없어지고(목록 0개, 저장 링크 35개 전부 실제 브라우저에서 404 확인) 전 생두가 '생두'(cate_no=56)
+한 카테고리에 `[New Crop / 생두]`·`[생두]` 태그로 올라온다(한 페이지 148개).
+
+**가격은 상세의 1kg 옵션가를 쓴다.** 목록 가격은 대용량 단가다(예: 목록 19,000원 =
+'20kg 지대포장 (19,000원/kg)', 1kg 은 '1kg 진공포장 (21,000원/kg)'). 우리 price 는 1kg 기준이라
+상세 옵션에서 1kg 가격을 읽는다. 1kg 옵션이 없는 상품(대용량 전용)은 1kg 으로 살 수 없으므로 뺀다.
+상세를 못 읽은 상품은 기존에 저장된 같은 링크의 가격을 쓰고, 그것도 없으면 이번에는 뺀다.
 """
 import re, json, time, os, sys
-import requests
 from bs4 import BeautifulSoup
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import abs_url
@@ -13,13 +21,9 @@ from browser_session import browser_session
 
 STORE   = '커피리브레'
 BASE    = 'https://coffeelibre.kr'
-# cate_no=57: 생두소분 카테고리
-CAT_URL = BASE + '/product/list.html?cate_no=57&page={page}'
-HEADERS = {
-    'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-    'Accept-Language': 'ko-KR,ko;q=0.9',
-}
+CATE    = 56   # '생두'
+CAT_URL = BASE + '/product/list.html?cate_no=%d&page={page}' % CATE
+MAX_PAGES = 10
 
 ORIGIN_MAP = {
     '에티오피아':'에티오피아','케냐':'케냐','탄자니아':'탄자니아','르완다':'르완다',
@@ -57,108 +61,89 @@ def guess_process(name):
     return '알수없음'
 
 def fetch(url, session):
-    r = session.get(url, timeout=15)
+    r = session.get(url, timeout=20)
     r.raise_for_status()
     return r.text
 
-def is_soldout_block(el):
-    """품절 감지 — 썸네일 위 이미지 오버레이만 신뢰.
-    (CSS 클래스/텍스트 검색은 Cafe24 숨김 템플릿·공통 조상까지 매칭되어 오탐 발생)"""
-    if el is None: return False
-    if el.select_one('img[alt*="품절"], img[alt*="SOLD OUT"], img[alt*="Sold out"], '
-                     'img[src*="soldout"], img[src*="sold_out"], img[src*="icon_soldout"]'): return True
-    return False
+TAG_RE = re.compile(r'^\s*\[([^\]]*)\]\s*')
+ONE_KG_RE = re.compile(r'^\s*1\s*kg\b[^(]*\(\s*([\d,‚.]+)\s*원', re.I)
 
-def parse_page(html):
+def parse_list(html):
+    """목록 → [{name, list_price, url, notes, is_soldout, tag}]"""
     soup = BeautifulSoup(html, 'html.parser')
     items = []
-
-    for a in soup.select('a[href*="product_no"]'):
-        text = a.get_text(strip=True)
-        # [소분] 태그가 붙은 것만 (1kg 단위)
-        if not text.startswith('[소분]'):
+    for li in soup.select('li[id^=anchorBoxId_]'):
+        a = li.select_one('p.name a')
+        if a is None:
             continue
-
-        href = a.get('href', '')
-        url = abs_url(BASE, href)
-
-        # 상품명에서 [소분] 제거
-        name = re.sub(r'^\[소분\]\s*', '', text).strip()
-        if not name:
+        raw = re.sub(r'\s+', ' ', a.get_text(' ', strip=True))
+        m = TAG_RE.match(raw)
+        tag = m.group(1) if m else ''
+        if '생두' not in tag:
             continue
-
-        # 품절은 상품 자신의 li 안에서만 확인 (상위 공통 조상까지 올라가면 전체 오염)
-        li_el = a.find_parent('li')
-        soldout = is_soldout_block(li_el)
-
-        # 부모 블록에서 가격 찾기
-        parent = a
-        price = 0
-        for _ in range(10):
-            parent = parent.parent
-            if parent is None:
-                break
-            block_text = parent.get_text()
-            m = re.search(r'([\d,]+)원', block_text)
-            if m:
-                price = int(m.group(1).replace(',', ''))
-                if price > 1000:
-                    break
-
-        if not price and not soldout:
-            continue
-
-        items.append({'name': name, 'price': price, 'url': url, 'is_soldout': soldout})
-
+        name = TAG_RE.sub('', raw).strip()
+        href = re.sub(r'/display/\d+/?.*$', '/', a.get('href', ''))
+        so = li.select_one('a.soldOut')
+        sold = so is not None and 'displaynone' not in (so.get('class') or [])
+        pr = li.select_one('li.price b')
+        price = int(re.sub(r'\D', '', pr.get_text())) if pr and re.search(r'\d', pr.get_text()) else 0
+        notes_el = li.select_one('li.desc.ellipsis2')
+        items.append({
+            'name': name, 'list_price': price, 'url': abs_url(BASE, href),
+            'notes': notes_el.get_text(' ', strip=True) if notes_el else '',
+            'is_soldout': sold, 'tag': tag,
+        })
     return items
 
-def get_total_pages(html):
-    nums = re.findall(r'[?&]page=(\d+)', html)
-    return max((int(n) for n in nums), default=1)
+def one_kg_price(html):
+    """상세 HTML → (1kg 가격 또는 None, 1kg 옵션 품절 여부)"""
+    for opt in re.findall(r'<option[^>]*>([^<]{1,120})</option>', html):
+        m = ONE_KG_RE.match(opt)
+        if m:
+            return int(re.sub(r'\D', '', m.group(1))), '품절' in opt
+    return None, False
 
-def scrape():
-    print(f"[{STORE}] 생두소분 스크래핑 시작 (cate_no=57)...")
-    session = browser_session()   # 봇 확인에 막히면 그 페이지만 실제 브라우저로
+def scrape(old_prices=None):
+    old_prices = old_prices or {}
+    print(f"[{STORE}] 생두 스크래핑 시작 (cate_no={CATE})...")
+    session = browser_session()   # 봇 확인에 막히면 실제 브라우저로
 
-    all_items = []
-    page = 1
-    total_pages = None
+    items, seen = [], set()
+    for page in range(1, MAX_PAGES + 1):
+        html = fetch(CAT_URL.format(page=page), session)
+        fresh = [i for i in parse_list(html) if i['url'] not in seen]
+        if not fresh:
+            break
+        seen.update(i['url'] for i in fresh)
+        items.extend(fresh)
+        print(f"  p{page} → {len(fresh)}개")
+        time.sleep(0.5)
+    print(f"  목록 {len(items)}개 — 상세에서 1kg 가격 확인")
 
-    while True:
-        url = CAT_URL.format(page=page)
-        print(f"  페이지 {page}: {url}")
+    out, no1kg, failed, reused = [], 0, 0, 0
+    t0 = time.monotonic()
+    for it in items:
         try:
-            html = fetch(url, session)
-        except Exception as e:
-            print(f"  ❌ 오류: {e}")
-            break
-
-        if total_pages is None:
-            total_pages = get_total_pages(html)
-            print(f"  총 {total_pages}페이지")
-
-        items = parse_page(html)
-        if not items and page > 1:
-            print(f"  ⚠️ 상품 없음 — 종료")
-            break
-
-        all_items.extend(items)
-        print(f"  → {len(items)}개 [소분] 상품")
-
-        if page >= total_pages:
-            break
-        page += 1
-        time.sleep(1.0)
-
-    # 중복 제거
-    seen, unique = set(), []
-    for i in all_items:
-        if i['url'] not in seen:
-            seen.add(i['url'])
-            unique.append(i)
-
-    print(f"[{STORE}] 총 {len(unique)}개 수집")
-    return unique
+            price, opt_sold = one_kg_price(fetch(it['url'], session))
+        except Exception:
+            price, opt_sold = None, False
+            failed += 1
+            if it['url'] in old_prices:
+                price = old_prices[it['url']]
+                reused += 1
+            else:
+                continue
+        if price is None:
+            no1kg += 1
+            continue
+        it['price'] = price
+        it['is_soldout'] = it['is_soldout'] or opt_sold
+        out.append(it)
+        time.sleep(0.2)
+    print(f"  상세 {len(items)}건 {time.monotonic() - t0:.0f}초 — 1kg 옵션 없음 {no1kg}개 제외, "
+          f"상세 실패 {failed}개(기존 가격 재사용 {reused}개)")
+    print(f"[{STORE}] 총 {len(out)}개 수집")
+    return out
 
 def to_products(items, id_start, taken=None):
     import sys as _sys, os as _os
@@ -178,7 +163,7 @@ def to_products(items, id_start, taken=None):
             "origin":     origin,
             "region":     region,
             "process":    _cgp(name),  # 공용 가공방식 추출(보강판)
-            "notes":      "",
+            "notes":      item.get('notes', ''),
             "url":        item['url'],
             "is_new":     any(x in name for x in ['2026', '25/26', '2025/26', '2025/2026']),
             "is_decaf":   '디카페인' in name,
@@ -188,12 +173,17 @@ def to_products(items, id_start, taken=None):
     return results
 
 if __name__ == '__main__':
-    items = scrape()
-
     root = os.path.join(os.path.dirname(__file__), '..')
     json_path = os.path.join(root, 'data', 'products.json')
     with open(json_path, encoding='utf-8') as f:
         data = json.load(f)
+
+    old_prices = {p['url']: p['price'] for p in data['products'] if p['store'] == STORE}
+    items = scrape(old_prices)
+    if '--dry-run' in sys.argv:
+        for it in items[:15]:
+            print(f"   {it['price']:>8,}원 (목록 {it['list_price']:,}) {'품절 ' if it['is_soldout'] else ''}{it['name']}")
+        sys.exit(0)
 
     kept = [p for p in data['products'] if p['store'] != STORE]
     existing_ids = {p['id'] for p in kept}

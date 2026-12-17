@@ -41,6 +41,21 @@
   function apply(session) {
     if (session && session.user) renderLoggedIn(displayName(session));
     else renderLoggedOut();
+    checkAdmin(session);
+  }
+
+  // 관리자(profiles.is_admin)만 '브루잉 가이드' 네비 링크를 노출한다.
+  // 기본은 숨김(HTML display:none)이며, 관리자로 확인될 때만 보인다(fail-closed).
+  async function checkAdmin(session) {
+    const link = document.getElementById('navBrewing');
+    if (!link) return;
+    if (!sb || !session || !session.user) { link.style.display = 'none'; return; }
+    try {
+      const { data, error } = await sb.rpc('is_admin');
+      link.style.display = (!error && data === true) ? '' : 'none';
+    } catch (e) {
+      link.style.display = 'none';
+    }
   }
 
   // 기본 상태: 로그인 버튼 (CDN/네트워크 실패 시에도 항상 노출)

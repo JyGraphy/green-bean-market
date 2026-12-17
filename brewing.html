@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>브루잉 가이드 - 생두 가격 비교</title>
+<meta name="robots" content="noindex, nofollow">
+<script>/* 관리자 전용: 확인 전까지 내용 숨김(소프트 가리기) */ document.documentElement.style.visibility='hidden';</script>
 <meta name="description" content="핸드드립, 에어로프레스, 프렌치프레스 등 추출 도구별 브루잉 레시피와 원두 굵기·비율·물온도 가이드.">
 <link rel="canonical" href="https://green-bean-market.vercel.app/brewing.html">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -705,6 +707,36 @@ function drawECC(dotT, dotY) {
 // ═══════════════════════════════════════════════
 redrawAll();
 calcY();
+</script>
+
+<!-- ── 관리자 전용 접근 게이트 ──
+     profiles.is_admin = true 인 로그인 사용자에게만 내용을 노출한다.
+     비로그인 → 로그인 페이지, 비관리자/검증불가 → 홈으로 리다이렉트(fail-closed).
+     주의: 정적 사이트이므로 소스는 공개 서빙된다(소프트 가리기). -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="supabase.config.js"></script>
+<script>
+(async function () {
+  function deny(to) { location.replace(to); }
+  if (typeof supabase === 'undefined' || typeof SUPABASE_URL === 'undefined') { deny('index.html'); return; }
+  try {
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+    // 저장된 세션을 신뢰성 있게 확보 (onAuthStateChange INITIAL_SESSION 또는 getSession 중 먼저)
+    const session = await new Promise((resolve) => {
+      let done = false;
+      const fin = (s) => { if (!done) { done = true; resolve(s); } };
+      sb.auth.onAuthStateChange((_e, s) => fin(s));
+      sb.auth.getSession().then(({ data }) => fin(data.session)).catch(() => {});
+      setTimeout(() => fin(null), 4000);
+    });
+    if (!session || !session.user) { deny('auth.html?next=brewing.html'); return; }
+    const { data, error } = await sb.rpc('is_admin');
+    if (error || data !== true) { deny('index.html'); return; }
+    document.documentElement.style.visibility = '';  // 관리자 확인 → 노출
+  } catch (e) {
+    deny('index.html');
+  }
+})();
 </script>
 </body>
 </html>

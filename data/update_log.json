@@ -1,10 +1,14 @@
 {
-  "updated_at": "2026-12-17T17:08:06Z",
+  "updated_at": "2026-12-18T05:16:36Z",
   "stores": [
     {
-      "name": "커피리브레",
-      "new_count": 90
+      "name": "캅카와",
+      "new_count": 2
+    },
+    {
+      "name": "커만사",
+      "new_count": 13
     }
   ],
-  "total_new": 90
+  "total_new": 15
 }

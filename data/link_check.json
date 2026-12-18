@@ -1,55 +1,52 @@
 {
-  "checked_at": "2026-12-13T10:23:37Z",
-  "total": 1391,
+  "checked_at": "2026-12-18T05:14:50Z",
+  "total": 1501,
   "removed": [],
-  "held_stores": [
-    "커피리브레: dead 35/35 (100%) — URL 구조 변경 의심, 제거 보류",
-    "오월의숲: dead 37/37 (100%) — URL 구조 변경 의심, 제거 보류"
-  ],
+  "held_stores": [],
   "timing": {
-    "elapsed_sec": 467.8,
-    "requests": 1194,
-    "skipped_unknown": 197,
+    "elapsed_sec": 576.1,
+    "requests": 1237,
+    "skipped_unknown": 264,
     "slowest_domains": [
       {
         "domain": "comansa.kr",
-        "sec": 467.8,
-        "count": 354
+        "sec": 576.1,
+        "count": 366
       },
       {
         "domain": "www.gsc.coffee",
-        "sec": 208.2,
-        "count": 135
+        "sec": 263.6,
+        "count": 131
       },
       {
         "domain": "www.micoffee.co.kr",
-        "sec": 142.3,
-        "count": 96
+        "sec": 219.9,
+        "count": 108
       },
       {
         "domain": "www.blessbean.co.kr",
-        "sec": 138.8,
-        "count": 122
+        "sec": 96.9,
+        "count": 128
       },
       {
         "domain": "momos.co.kr",
-        "sec": 91.3,
-        "count": 70
+        "sec": 92.2,
+        "count": 69
       },
       {
         "domain": "www.cobeans.com",
-        "sec": 66.8,
-        "count": 82
+        "sec": 72.4,
+        "count": 88
       },
       {
         "domain": "wbeans.com",
-        "sec": 59.5,
+        "sec": 72.4,
         "count": 42
       },
       {
         "domain": "coffeeplant.co.kr",
-        "sec": 58.1,
-        "count": 46
+        "sec": 53.9,
+        "count": 44
       }
     ]
   },
@@ -69,28 +66,18 @@
       "dead": 0,
       "ambiguous": 18
     },
-    "커피리브레": {
-      "ok": 0,
-      "dead": 35,
-      "ambiguous": 0
-    },
     "루베르로스터리": {
       "ok": 0,
       "dead": 0,
       "ambiguous": 9
     },
-    "오월의숲": {
-      "ok": 0,
-      "dead": 37,
-      "ambiguous": 0
-    },
-    "모모스커피": {
-      "ok": 70,
+    "블레스빈": {
+      "ok": 128,
       "dead": 0,
       "ambiguous": 0
     },
-    "블레스빈": {
-      "ok": 122,
+    "모모스커피": {
+      "ok": 69,
       "dead": 0,
       "ambiguous": 0
     },
@@ -100,44 +87,54 @@
       "ambiguous": 0
     },
     "엠아이커피": {
-      "ok": 96,
+      "ok": 108,
       "dead": 0,
       "ambiguous": 0
     },
     "오로미아코리아": {
-      "ok": 11,
+      "ok": 9,
+      "dead": 0,
+      "ambiguous": 0
+    },
+    "오월의숲": {
+      "ok": 14,
       "dead": 0,
       "ambiguous": 0
     },
     "지에스씨(GSC)": {
-      "ok": 135,
+      "ok": 131,
       "dead": 0,
       "ambiguous": 0
     },
     "캅카와": {
-      "ok": 5,
+      "ok": 7,
       "dead": 0,
       "ambiguous": 0
     },
     "커만사": {
-      "ok": 354,
+      "ok": 366,
+      "dead": 0,
+      "ambiguous": 0
+    },
+    "커피리브레": {
+      "ok": 74,
       "dead": 0,
       "ambiguous": 0
     },
     "커피플랜트": {
-      "ok": 46,
+      "ok": 44,
       "dead": 0,
       "ambiguous": 0
     },
     "코빈즈커피": {
-      "ok": 82,
+      "ok": 88,
       "dead": 0,
       "ambiguous": 0
     },
     "팔콘커피": {
-      "ok": 62,
+      "ok": 58,
       "dead": 0,
-      "ambiguous": 0
+      "ambiguous": 2
     }
   }
 }

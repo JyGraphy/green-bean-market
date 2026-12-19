@@ -1,14 +1,5 @@
 {
-  "updated_at": "2026-12-18T05:16:36Z",
-  "stores": [
-    {
-      "name": "캅카와",
-      "new_count": 2
-    },
-    {
-      "name": "커만사",
-      "new_count": 13
-    }
-  ],
-  "total_new": 15
+  "updated_at": "2026-12-19T05:11:44Z",
+  "stores": [],
+  "total_new": 0
 }

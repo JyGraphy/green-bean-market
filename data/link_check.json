@@ -1,51 +1,51 @@
 {
-  "checked_at": "2026-12-21T05:23:44Z",
-  "total": 1489,
+  "checked_at": "2026-12-22T06:39:40Z",
+  "total": 1495,
   "removed": [],
   "held_stores": [],
   "timing": {
-    "elapsed_sec": 523.5,
-    "requests": 1227,
-    "skipped_unknown": 262,
+    "elapsed_sec": 442.7,
+    "requests": 1237,
+    "skipped_unknown": 258,
     "slowest_domains": [
       {
         "domain": "comansa.kr",
-        "sec": 523.5,
-        "count": 366
+        "sec": 442.7,
+        "count": 368
       },
       {
         "domain": "www.gsc.coffee",
-        "sec": 258.0,
-        "count": 131
+        "sec": 212.1,
+        "count": 130
       },
       {
         "domain": "www.micoffee.co.kr",
-        "sec": 195.3,
-        "count": 108
+        "sec": 166.5,
+        "count": 106
       },
       {
         "domain": "www.blessbean.co.kr",
-        "sec": 97.9,
+        "sec": 93.8,
         "count": 129
       },
       {
         "domain": "momos.co.kr",
-        "sec": 92.6,
+        "sec": 85.4,
         "count": 69
       },
       {
         "domain": "www.cobeans.com",
-        "sec": 74.5,
-        "count": 88
+        "sec": 74.6,
+        "count": 92
       },
       {
         "domain": "wbeans.com",
-        "sec": 69.5,
+        "sec": 54.6,
         "count": 42
       },
       {
         "domain": "coffeeplant.co.kr",
-        "sec": 55.2,
+        "sec": 52.2,
         "count": 44
       }
     ]
@@ -87,7 +87,7 @@
       "ambiguous": 0
     },
     "엠아이커피": {
-      "ok": 108,
+      "ok": 106,
       "dead": 0,
       "ambiguous": 0
     },
@@ -102,7 +102,7 @@
       "ambiguous": 0
     },
     "지에스씨(GSC)": {
-      "ok": 131,
+      "ok": 130,
       "dead": 0,
       "ambiguous": 0
     },
@@ -112,7 +112,7 @@
       "ambiguous": 0
     },
     "커만사": {
-      "ok": 366,
+      "ok": 368,
       "dead": 0,
       "ambiguous": 0
     },
@@ -127,12 +127,12 @@
       "ambiguous": 0
     },
     "코빈즈커피": {
-      "ok": 88,
+      "ok": 92,
       "dead": 0,
       "ambiguous": 0
     },
     "팔콘커피": {
-      "ok": 51,
+      "ok": 58,
       "dead": 0,
       "ambiguous": 0
     }

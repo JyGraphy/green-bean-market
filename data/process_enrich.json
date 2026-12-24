@@ -1,61 +1,61 @@
 {
-  "checked_at": "2026-12-23T06:03:06Z",
-  "targets": 263,
-  "filled": 171,
+  "checked_at": "2026-12-24T06:08:52Z",
+  "targets": 264,
+  "filled": 172,
   "removed_dead": 0,
   "filled_by": {
     "디카페인": 4,
     "웻훌드": 10,
-    "무산소발효": 41,
+    "무산소발효": 42,
     "워시드": 84,
-    "펄프드내추럴": 5,
-    "내추럴": 21,
-    "허니": 6
+    "내추럴": 23,
+    "허니": 5,
+    "펄프드내추럴": 4
   },
   "held_stores": [],
   "timing": {
-    "elapsed_sec": 84.5,
-    "requests": 263,
+    "elapsed_sec": 89.5,
+    "requests": 264,
     "slowest_domains": [
       {
         "domain": "comansa.kr",
-        "sec": 84.5,
+        "sec": 89.5,
         "count": 58
       },
       {
-        "domain": "www.gsc.coffee",
-        "sec": 67.3,
-        "count": 33
-      },
-      {
         "domain": "www.micoffee.co.kr",
-        "sec": 66.5,
+        "sec": 69.5,
         "count": 40
       },
       {
         "domain": "coffeelibre.kr",
-        "sec": 58.8,
+        "sec": 65.7,
         "count": 71
       },
       {
+        "domain": "www.gsc.coffee",
+        "sec": 55.3,
+        "count": 33
+      },
+      {
         "domain": "coffeeplant.co.kr",
-        "sec": 26.4,
-        "count": 20
+        "sec": 33.6,
+        "count": 21
       },
       {
         "domain": "www.cobeans.com",
-        "sec": 12.7,
+        "sec": 14.9,
         "count": 13
       },
       {
-        "domain": "kapkawa.com",
-        "sec": 8.8,
-        "count": 10
+        "domain": "www.blessbean.co.kr",
+        "sec": 10.1,
+        "count": 6
       },
       {
-        "domain": "www.blessbean.co.kr",
-        "sec": 8.1,
-        "count": 6
+        "domain": "kapkawa.com",
+        "sec": 9.1,
+        "count": 10
       }
     ]
   }

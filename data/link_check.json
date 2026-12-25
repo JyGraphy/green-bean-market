@@ -1,51 +1,51 @@
 {
-  "checked_at": "2026-12-25T05:55:31Z",
-  "total": 1495,
+  "checked_at": "2026-12-25T11:43:29Z",
+  "total": 1494,
   "removed": [],
   "held_stores": [],
   "timing": {
-    "elapsed_sec": 425.4,
-    "requests": 1230,
-    "skipped_unknown": 265,
+    "elapsed_sec": 593.5,
+    "requests": 1235,
+    "skipped_unknown": 259,
     "slowest_domains": [
       {
         "domain": "comansa.kr",
-        "sec": 425.3,
+        "sec": 593.5,
         "count": 366
       },
       {
         "domain": "www.gsc.coffee",
-        "sec": 183.4,
+        "sec": 254.2,
         "count": 127
       },
       {
         "domain": "www.micoffee.co.kr",
-        "sec": 152.4,
+        "sec": 215.2,
         "count": 111
       },
       {
         "domain": "www.blessbean.co.kr",
-        "sec": 136.5,
-        "count": 123
+        "sec": 96.9,
+        "count": 129
       },
       {
         "domain": "momos.co.kr",
-        "sec": 82.4,
+        "sec": 86.8,
         "count": 69
       },
       {
-        "domain": "www.cobeans.com",
-        "sec": 68.4,
-        "count": 89
-      },
-      {
         "domain": "wbeans.com",
-        "sec": 55.3,
+        "sec": 76.3,
         "count": 42
       },
       {
+        "domain": "www.cobeans.com",
+        "sec": 72.1,
+        "count": 89
+      },
+      {
         "domain": "coffeeplant.co.kr",
-        "sec": 51.1,
+        "sec": 54.5,
         "count": 44
       }
     ]
@@ -71,13 +71,13 @@
       "dead": 0,
       "ambiguous": 9
     },
-    "모모스커피": {
-      "ok": 69,
+    "블레스빈": {
+      "ok": 129,
       "dead": 0,
       "ambiguous": 0
     },
-    "블레스빈": {
-      "ok": 123,
+    "모모스커피": {
+      "ok": 69,
       "dead": 0,
       "ambiguous": 0
     },
@@ -132,9 +132,9 @@
       "ambiguous": 0
     },
     "팔콘커피": {
-      "ok": 58,
+      "ok": 59,
       "dead": 0,
-      "ambiguous": 2
+      "ambiguous": 0
     }
   }
 }

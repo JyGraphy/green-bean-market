@@ -78,7 +78,9 @@ jobs:
           # 네이버 공식 오픈API (스마트스토어 폴백용) — 미설정 시 해당 store는 스킵
           NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
           NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
-        run: python scrapers/run_all.py
+        run: |
+          set -o pipefail
+          python scrapers/run_all.py 2>&1 | tee run_all.log
 
       # 갱신 결과를 스스로 판정한다. check_links 가 "제거 보류"로 잡아둔 store를
       # 아무도 확인하지 않아 모모스 죽은 링크 115개가 방치됐던 일(2026-08-19)의 재발 방지.
@@ -117,6 +119,7 @@ jobs:
 
       # 커밋은 '검증 통과 + 변경 있음'일 때만. 검증 실패 시 망가진 데이터가 커밋되지 않음.
       - name: 변경사항 커밋 & 푸시
+        id: commit
         if: always() && steps.validate.outcome == 'success' && steps.check_changes.outputs.changed == 'true'
         run: |
           git config user.name "GreenBeanBot"
@@ -155,7 +158,9 @@ jobs:
         id: healthcheck
         if: always() && steps.validate.outcome == 'success'
         continue-on-error: true
-        run: python scripts/healthcheck.py https://green-bean-market.vercel.app
+        run: |
+          set -o pipefail
+          python scripts/healthcheck.py https://green-bean-market.vercel.app 2>&1 | tee healthcheck.log
 
       # 검증 실패 → 커밋하지 않고 잡을 실패로 표시 (배포된 데이터는 그대로 유지)
       - name: 검증 실패 표면화
@@ -199,3 +204,22 @@ jobs:
           echo "❌ 라이브 사이트 점검 실패 — 위 '라이브 헬스체크' 로그를 확인하세요."
           echo "정적 페이지·상품수·링크 형식·Supabase 백엔드 중 하나에 문제가 있습니다."
           exit 1
+
+      # ── 결과 요약 알림 ─────────────────────────────────────────────
+      # 매일 결과를 몇 줄로 요약해 실행 화면(Summary)에 남기고, 리포 시크릿 NTFY_TOPIC 이
+      # 있으면 ntfy 앱으로 휴대폰 알림을 보낸다. 알림 실패는 갱신 결과에 영향을 주지 않는다.
+      # (Claude 예약 작업으로 요약하려 했으나, 예약 세션은 저장소 연결에 사람 승인이 필요해
+      #  새벽에 멈췄다 — 2026-12-25 확인. 그래서 GitHub 안에서 끝낸다.)
+      - name: 결과 요약 알림
+        if: always()
+        continue-on-error: true
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OUT_SCRAPE: ${{ steps.scrape.outcome }}
+          OUT_SELFCHECK: ${{ steps.selfcheck.outcome }}
+          OUT_VALIDATE: ${{ steps.validate.outcome }}
+          OUT_ANOMALY: ${{ steps.anomaly.outcome }}
+          OUT_COMMIT: ${{ steps.commit.outcome }}
+          OUT_HEALTH: ${{ steps.healthcheck.outcome }}
+        run: python scripts/run_summary.py

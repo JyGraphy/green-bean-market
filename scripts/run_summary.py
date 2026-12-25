@@ -32,6 +32,7 @@ def summarize():
     kept = sorted(set(re.findall(r'⚠️\s+([^:]+): 0개 수집됨', log)))
     failed = sorted(set(re.findall(r'❌ (\S+) 실패', log)))
     real_fail = [s for s in failed if s not in NAVER]
+    kept = [k for k in kept if k.strip() not in real_fail]   # 실패 줄과 중복 표시하지 않음
     total = None
     m = re.search(r'(\d[\d,]*)개 상품 → database\.sql', log)
     if m:

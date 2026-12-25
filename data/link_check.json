@@ -1,51 +1,51 @@
 {
-  "checked_at": "2026-12-24T06:07:22Z",
-  "total": 1496,
+  "checked_at": "2026-12-25T05:55:31Z",
+  "total": 1495,
   "removed": [],
   "held_stores": [],
   "timing": {
-    "elapsed_sec": 507.1,
-    "requests": 1232,
-    "skipped_unknown": 264,
+    "elapsed_sec": 425.4,
+    "requests": 1230,
+    "skipped_unknown": 265,
     "slowest_domains": [
       {
         "domain": "comansa.kr",
-        "sec": 507.1,
-        "count": 371
+        "sec": 425.3,
+        "count": 366
       },
       {
         "domain": "www.gsc.coffee",
-        "sec": 207.2,
+        "sec": 183.4,
         "count": 127
       },
       {
         "domain": "www.micoffee.co.kr",
-        "sec": 184.7,
-        "count": 108
+        "sec": 152.4,
+        "count": 111
       },
       {
         "domain": "www.blessbean.co.kr",
-        "sec": 146.9,
+        "sec": 136.5,
         "count": 123
       },
       {
         "domain": "momos.co.kr",
-        "sec": 92.3,
+        "sec": 82.4,
         "count": 69
       },
       {
         "domain": "www.cobeans.com",
-        "sec": 75.0,
+        "sec": 68.4,
         "count": 89
       },
       {
         "domain": "wbeans.com",
-        "sec": 59.8,
+        "sec": 55.3,
         "count": 42
       },
       {
         "domain": "coffeeplant.co.kr",
-        "sec": 54.6,
+        "sec": 51.1,
         "count": 44
       }
     ]
@@ -67,9 +67,9 @@
       "ambiguous": 18
     },
     "루베르로스터리": {
-      "ok": 9,
+      "ok": 0,
       "dead": 0,
-      "ambiguous": 0
+      "ambiguous": 9
     },
     "모모스커피": {
       "ok": 69,
@@ -87,7 +87,7 @@
       "ambiguous": 0
     },
     "엠아이커피": {
-      "ok": 108,
+      "ok": 111,
       "dead": 0,
       "ambiguous": 0
     },
@@ -112,7 +112,7 @@
       "ambiguous": 0
     },
     "커만사": {
-      "ok": 371,
+      "ok": 366,
       "dead": 0,
       "ambiguous": 0
     },
@@ -132,9 +132,9 @@
       "ambiguous": 0
     },
     "팔콘커피": {
-      "ok": 60,
+      "ok": 58,
       "dead": 0,
-      "ambiguous": 0
+      "ambiguous": 2
     }
   }
 }

@@ -5422,7 +5422,7 @@
       "price": 430000,
       "origin": "콜롬비아",
       "region": "중남미",
-      "process": "허니",
+      "process": "내추럴",
       "notes": "",
       "url": "https://www.micoffee.co.kr/goods/goods_view.php?goodsNo=1000007335",
       "is_new": false,
@@ -6247,7 +6247,7 @@
       "price": 45000,
       "origin": "코스타리카",
       "region": "중남미",
-      "process": "허니",
+      "process": "내추럴",
       "notes": "",
       "url": "https://www.micoffee.co.kr/goods/goods_view.php?goodsNo=1000007881",
       "is_new": false,
@@ -6277,7 +6277,7 @@
       "price": 39000,
       "origin": "코스타리카",
       "region": "중남미",
-      "process": "허니",
+      "process": "내추럴",
       "notes": "",
       "url": "https://www.micoffee.co.kr/goods/goods_view.php?goodsNo=1000007878",
       "is_new": false,
@@ -6292,7 +6292,7 @@
       "price": 34000,
       "origin": "코스타리카",
       "region": "중남미",
-      "process": "내추럴",
+      "process": "허니",
       "notes": "",
       "url": "https://www.micoffee.co.kr/goods/goods_view.php?goodsNo=1000007877",
       "is_new": false,
@@ -6307,7 +6307,7 @@
       "price": 34000,
       "origin": "코스타리카",
       "region": "중남미",
-      "process": "허니",
+      "process": "내추럴",
       "notes": "",
       "url": "https://www.micoffee.co.kr/goods/goods_view.php?goodsNo=1000007844",
       "is_new": false,
@@ -7381,7 +7381,7 @@
       "is_soldout": false
     },
     {
-      "id": 1555,
+      "id": 1554,
       "store": "엠아이커피",
       "name": "인도네시아 와하나 만델링 G1",
       "price": 19500,
@@ -7396,7 +7396,7 @@
       "is_soldout": false
     },
     {
-      "id": 1556,
+      "id": 1555,
       "store": "엠아이커피",
       "name": "인도 카피로얄 AA",
       "price": 14500,
@@ -7411,7 +7411,7 @@
       "is_soldout": false
     },
     {
-      "id": 1557,
+      "id": 1556,
       "store": "엠아이커피",
       "name": "인도 리버데일 SL-9 워시드",
       "price": 19500,
@@ -7426,7 +7426,7 @@
       "is_soldout": false
     },
     {
-      "id": 1558,
+      "id": 1557,
       "store": "엠아이커피",
       "name": "인도네시아 알라민 버니 텔롱 티피카 내추럴 HASD",
       "price": 35000,
@@ -7441,7 +7441,7 @@
       "is_soldout": false
     },
     {
-      "id": 1559,
+      "id": 1558,
       "store": "엠아이커피",
       "name": "인도네시아 알라민 베너 메리아 티피카 웻 헐드 멜론",
       "price": 44000,
@@ -7456,7 +7456,7 @@
       "is_soldout": false
     },
     {
-      "id": 1560,
+      "id": 1559,
       "store": "엠아이커피",
       "name": "[500g 한정 판매]예멘 퀴마 아미라 알 카디 예메니아 내추럴",
       "price": 87000,

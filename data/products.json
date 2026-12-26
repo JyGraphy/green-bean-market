@@ -5422,7 +5422,7 @@
       "price": 430000,
       "origin": "콜롬비아",
       "region": "중남미",
-      "process": "내추럴",
+      "process": "허니",
       "notes": "",
       "url": "https://www.micoffee.co.kr/goods/goods_view.php?goodsNo=1000007335",
       "is_new": false,
@@ -6262,7 +6262,7 @@
       "price": 43500,
       "origin": "코스타리카",
       "region": "중남미",
-      "process": "무산소발효",
+      "process": "허니",
       "notes": "",
       "url": "https://www.micoffee.co.kr/goods/goods_view.php?goodsNo=1000007879",
       "is_new": false,
@@ -6292,7 +6292,7 @@
       "price": 34000,
       "origin": "코스타리카",
       "region": "중남미",
-      "process": "허니",
+      "process": "무산소발효",
       "notes": "",
       "url": "https://www.micoffee.co.kr/goods/goods_view.php?goodsNo=1000007877",
       "is_new": false,
@@ -6307,7 +6307,7 @@
       "price": 34000,
       "origin": "코스타리카",
       "region": "중남미",
-      "process": "내추럴",
+      "process": "허니",
       "notes": "",
       "url": "https://www.micoffee.co.kr/goods/goods_view.php?goodsNo=1000007844",
       "is_new": false,
@@ -9123,21 +9123,6 @@
     {
       "id": 687,
       "store": "지에스씨(GSC)",
-      "name": "에티오피아 G1 예가체프 아제레 워시드",
-      "price": 26000,
-      "origin": "에티오피아",
-      "region": "아프리카",
-      "process": "워시드",
-      "notes": "",
-      "url": "https://www.gsc.coffee/goods/goods_view.php?goodsNo=1000001387",
-      "is_new": false,
-      "is_decaf": false,
-      "is_special": false,
-      "is_soldout": false
-    },
-    {
-      "id": 688,
-      "store": "지에스씨(GSC)",
       "name": "에티오피아 Bursa G1 문타사 아르베고나 아나에어로빅 내추럴",
       "price": 62000,
       "origin": "에티오피아",
@@ -9148,6 +9133,21 @@
       "is_new": false,
       "is_decaf": false,
       "is_special": true,
+      "is_soldout": false
+    },
+    {
+      "id": 688,
+      "store": "지에스씨(GSC)",
+      "name": "에티오피아 G1 예가체프 아제레 워시드",
+      "price": 26000,
+      "origin": "에티오피아",
+      "region": "아프리카",
+      "process": "워시드",
+      "notes": "",
+      "url": "https://www.gsc.coffee/goods/goods_view.php?goodsNo=1000001387",
+      "is_new": false,
+      "is_decaf": false,
+      "is_special": false,
       "is_soldout": false
     },
     {
@@ -10293,6 +10293,21 @@
     {
       "id": 1406,
       "store": "캅카와",
+      "name": "콜롬비아 수프리모",
+      "price": 17700,
+      "origin": "콜롬비아",
+      "region": "중남미",
+      "process": "알수없음",
+      "notes": "",
+      "url": "https://kapkawa.com/product/생두-콜롬비아-수프리모-1kg/142/category/25/display/1/",
+      "is_new": false,
+      "is_decaf": false,
+      "is_special": false,
+      "is_soldout": false
+    },
+    {
+      "id": 1407,
+      "store": "캅카와",
       "name": "에티오피아 아바야 게이샤 G1 내추럴",
       "price": 26100,
       "origin": "에티오피아",
@@ -10306,7 +10321,7 @@
       "is_soldout": false
     },
     {
-      "id": 1407,
+      "id": 1408,
       "store": "캅카와",
       "name": "케냐 카라티나 AA TOP",
       "price": 20300,
@@ -10321,7 +10336,7 @@
       "is_soldout": false
     },
     {
-      "id": 1408,
+      "id": 1409,
       "store": "캅카와",
       "name": "베트남 로부스타 디카페인",
       "price": 15400,
@@ -10336,7 +10351,7 @@
       "is_soldout": false
     },
     {
-      "id": 1409,
+      "id": 1410,
       "store": "캅카와",
       "name": "과테말라 부에나 띠에라 SHB",
       "price": 18500,
@@ -10351,7 +10366,7 @@
       "is_soldout": false
     },
     {
-      "id": 1410,
+      "id": 1411,
       "store": "캅카와",
       "name": "에티오피아 레켐티 G4 내추럴",
       "price": 14000,
@@ -10366,7 +10381,7 @@
       "is_soldout": false
     },
     {
-      "id": 1411,
+      "id": 1412,
       "store": "캅카와",
       "name": "탄자니아 기고마 AA FAQ",
       "price": 17800,
@@ -10381,7 +10396,7 @@
       "is_soldout": false
     },
     {
-      "id": 1412,
+      "id": 1413,
       "store": "캅카와",
       "name": "동티모르 메르투투 공정무역",
       "price": 24900,
@@ -10396,7 +10411,7 @@
       "is_soldout": false
     },
     {
-      "id": 1413,
+      "id": 1414,
       "store": "캅카와",
       "name": "에티오피아 구지 우라가 G1",
       "price": 20200,
@@ -10411,7 +10426,7 @@
       "is_soldout": false
     },
     {
-      "id": 1414,
+      "id": 1415,
       "store": "캅카와",
       "name": "케냐 니에리 AB FAQ",
       "price": 19100,
@@ -10426,7 +10441,7 @@
       "is_soldout": false
     },
     {
-      "id": 1415,
+      "id": 1416,
       "store": "캅카와",
       "name": "베트남 달랏 로부스타 G1",
       "price": 9500,
@@ -10441,7 +10456,7 @@
       "is_soldout": false
     },
     {
-      "id": 1416,
+      "id": 1443,
       "store": "캅카와",
       "name": "브라질 세하도 NY2 17/18",
       "price": 16100,
@@ -10450,21 +10465,6 @@
       "process": "알수없음",
       "notes": "",
       "url": "https://kapkawa.com/product/생두-브라질-세하도-ny2-1718-1kg/144/category/25/display/1/",
-      "is_new": false,
-      "is_decaf": false,
-      "is_special": false,
-      "is_soldout": false
-    },
-    {
-      "id": 1443,
-      "store": "캅카와",
-      "name": "콜롬비아 수프리모",
-      "price": 17700,
-      "origin": "콜롬비아",
-      "region": "중남미",
-      "process": "알수없음",
-      "notes": "",
-      "url": "https://kapkawa.com/product/생두-콜롬비아-수프리모-1kg/142/category/25/display/1/",
       "is_new": false,
       "is_decaf": false,
       "is_special": false,

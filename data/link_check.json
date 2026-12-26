@@ -1,16 +1,16 @@
 {
-  "checked_at": "2026-12-25T12:36:39Z",
+  "checked_at": "2026-12-26T01:13:15Z",
   "total": 1494,
   "removed": [],
   "held_stores": [],
   "timing": {
-    "elapsed_sec": 438.4,
+    "elapsed_sec": 428.1,
     "requests": 1235,
     "skipped_unknown": 259,
     "slowest_domains": [
       {
         "domain": "comansa.kr",
-        "sec": 438.4,
+        "sec": 428.1,
         "count": 366
       },
       {
@@ -20,32 +20,32 @@
       },
       {
         "domain": "www.micoffee.co.kr",
-        "sec": 156.7,
+        "sec": 158.9,
         "count": 111
       },
       {
         "domain": "www.blessbean.co.kr",
-        "sec": 89.1,
+        "sec": 89.8,
         "count": 129
       },
       {
         "domain": "momos.co.kr",
-        "sec": 87.3,
+        "sec": 84.6,
         "count": 69
       },
       {
         "domain": "www.cobeans.com",
-        "sec": 76.2,
+        "sec": 68.3,
         "count": 89
       },
       {
         "domain": "wbeans.com",
-        "sec": 56.7,
+        "sec": 54.7,
         "count": 42
       },
       {
         "domain": "coffeeplant.co.kr",
-        "sec": 53.6,
+        "sec": 52.1,
         "count": 44
       }
     ]

@@ -3,3 +3,6 @@ supabase/.temp/
 __pycache__/
 vault/.obsidian/
 .pw-naver-profile/
+.venv/
+run_all.log
+healthcheck.log

@@ -16,10 +16,14 @@ NAVER = ('루베르로스터리', '아마티보')   # 클라우드에서 원래 
 
 
 def read(name):
+    """로그 파일을 읽는다. 윈도우 PowerShell 5.1 의 Tee-Object 는 UTF-16 으로 쓰므로 BOM 을 보고 고른다."""
     try:
-        return open(os.path.join(ROOT, name), encoding='utf-8', errors='replace').read()
+        raw = open(os.path.join(ROOT, name), 'rb').read()
     except OSError:
         return ''
+    if raw[:2] in (b'\xff\xfe', b'\xfe\xff'):
+        return raw.decode('utf-16', errors='replace')
+    return raw.decode('utf-8-sig', errors='replace')
 
 
 def summarize():

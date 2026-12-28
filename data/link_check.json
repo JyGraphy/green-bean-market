@@ -1,51 +1,51 @@
 {
-  "checked_at": "2026-12-27T00:42:47Z",
-  "total": 1493,
+  "checked_at": "2026-12-28T01:09:32Z",
+  "total": 1490,
   "removed": [],
   "held_stores": [],
   "timing": {
-    "elapsed_sec": 430.4,
-    "requests": 1234,
-    "skipped_unknown": 259,
+    "elapsed_sec": 592.0,
+    "requests": 1225,
+    "skipped_unknown": 265,
     "slowest_domains": [
       {
         "domain": "comansa.kr",
-        "sec": 430.4,
+        "sec": 591.9,
         "count": 366
       },
       {
         "domain": "www.gsc.coffee",
-        "sec": 180.2,
-        "count": 127
+        "sec": 261.0,
+        "count": 126
       },
       {
         "domain": "www.micoffee.co.kr",
-        "sec": 151.6,
-        "count": 110
+        "sec": 245.0,
+        "count": 109
       },
       {
         "domain": "www.blessbean.co.kr",
-        "sec": 92.8,
-        "count": 129
+        "sec": 144.7,
+        "count": 123
       },
       {
         "domain": "momos.co.kr",
-        "sec": 85.9,
+        "sec": 88.7,
         "count": 69
       },
       {
-        "domain": "www.cobeans.com",
-        "sec": 72.3,
-        "count": 89
-      },
-      {
         "domain": "wbeans.com",
-        "sec": 55.2,
+        "sec": 75.5,
         "count": 42
       },
       {
+        "domain": "www.cobeans.com",
+        "sec": 72.1,
+        "count": 89
+      },
+      {
         "domain": "coffeeplant.co.kr",
-        "sec": 52.3,
+        "sec": 55.7,
         "count": 44
       }
     ]
@@ -67,17 +67,17 @@
       "ambiguous": 18
     },
     "루베르로스터리": {
-      "ok": 9,
+      "ok": 0,
+      "dead": 0,
+      "ambiguous": 9
+    },
+    "모모스커피": {
+      "ok": 69,
       "dead": 0,
       "ambiguous": 0
     },
     "블레스빈": {
-      "ok": 129,
-      "dead": 0,
-      "ambiguous": 0
-    },
-    "모모스커피": {
-      "ok": 69,
+      "ok": 123,
       "dead": 0,
       "ambiguous": 0
     },
@@ -87,7 +87,7 @@
       "ambiguous": 0
     },
     "엠아이커피": {
-      "ok": 110,
+      "ok": 109,
       "dead": 0,
       "ambiguous": 0
     },
@@ -102,7 +102,7 @@
       "ambiguous": 0
     },
     "지에스씨(GSC)": {
-      "ok": 127,
+      "ok": 126,
       "dead": 0,
       "ambiguous": 0
     },
@@ -117,7 +117,7 @@
       "ambiguous": 0
     },
     "커피리브레": {
-      "ok": 73,
+      "ok": 72,
       "dead": 0,
       "ambiguous": 0
     },

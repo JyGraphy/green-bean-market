@@ -1,51 +1,51 @@
 {
-  "checked_at": "2026-12-28T01:09:32Z",
-  "total": 1490,
+  "checked_at": "2026-12-29T03:46:41Z",
+  "total": 1485,
   "removed": [],
   "held_stores": [],
   "timing": {
-    "elapsed_sec": 592.0,
-    "requests": 1225,
-    "skipped_unknown": 265,
+    "elapsed_sec": 440.3,
+    "requests": 1224,
+    "skipped_unknown": 261,
     "slowest_domains": [
       {
         "domain": "comansa.kr",
-        "sec": 591.9,
-        "count": 366
+        "sec": 440.3,
+        "count": 364
       },
       {
         "domain": "www.gsc.coffee",
-        "sec": 261.0,
-        "count": 126
-      },
-      {
-        "domain": "www.micoffee.co.kr",
-        "sec": 245.0,
-        "count": 109
-      },
-      {
-        "domain": "www.blessbean.co.kr",
-        "sec": 144.7,
+        "sec": 182.4,
         "count": 123
       },
       {
+        "domain": "www.micoffee.co.kr",
+        "sec": 163.3,
+        "count": 108
+      },
+      {
+        "domain": "www.blessbean.co.kr",
+        "sec": 89.6,
+        "count": 129
+      },
+      {
         "domain": "momos.co.kr",
-        "sec": 88.7,
+        "sec": 87.2,
         "count": 69
       },
       {
-        "domain": "wbeans.com",
-        "sec": 75.5,
-        "count": 42
-      },
-      {
         "domain": "www.cobeans.com",
-        "sec": 72.1,
+        "sec": 68.5,
         "count": 89
       },
       {
+        "domain": "wbeans.com",
+        "sec": 61.2,
+        "count": 42
+      },
+      {
         "domain": "coffeeplant.co.kr",
-        "sec": 55.7,
+        "sec": 53.8,
         "count": 44
       }
     ]
@@ -71,13 +71,13 @@
       "dead": 0,
       "ambiguous": 9
     },
-    "모모스커피": {
-      "ok": 69,
+    "블레스빈": {
+      "ok": 129,
       "dead": 0,
       "ambiguous": 0
     },
-    "블레스빈": {
-      "ok": 123,
+    "모모스커피": {
+      "ok": 69,
       "dead": 0,
       "ambiguous": 0
     },
@@ -87,7 +87,7 @@
       "ambiguous": 0
     },
     "엠아이커피": {
-      "ok": 109,
+      "ok": 108,
       "dead": 0,
       "ambiguous": 0
     },
@@ -102,7 +102,7 @@
       "ambiguous": 0
     },
     "지에스씨(GSC)": {
-      "ok": 126,
+      "ok": 123,
       "dead": 0,
       "ambiguous": 0
     },
@@ -112,7 +112,7 @@
       "ambiguous": 0
     },
     "커만사": {
-      "ok": 366,
+      "ok": 364,
       "dead": 0,
       "ambiguous": 0
     },
@@ -132,7 +132,7 @@
       "ambiguous": 0
     },
     "팔콘커피": {
-      "ok": 59,
+      "ok": 58,
       "dead": 0,
       "ambiguous": 0
     }

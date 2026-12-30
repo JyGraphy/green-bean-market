@@ -34,6 +34,7 @@ TIMEOUT          = 15
 PER_DOMAIN_DELAY = 0.4
 STORE_DEAD_GUARD = 0.30   # store 미상 중 dead 비율이 이 값 초과면 제거 보류(URL 스킴 변경 의심)
 DEAD_CODES       = {404, 410}
+SKIP_DOMAINS     = {'smartstore.naver.com'}   # 단순 요청은 429 로 막힌다 — 접속 제한만 악화시키므로 제외
 LABEL_RE = re.compile(r'(가공\s*방식|가공|프로세스|process(?:ing)?)\s*[:：\-]?\s*(.{0,40})', re.I)
 
 
@@ -77,7 +78,8 @@ def enrich_domain(dom, items, results, dead, dom_time, dom_cnt):
 def main():
     with open(JSON_FILE, encoding='utf-8') as f:
         data = json.load(f)
-    targets = [p for p in data['products'] if p.get('process') == '알수없음']
+    targets = [p for p in data['products'] if p.get('process') == '알수없음'
+               and urlparse(p.get('url', '')).netloc not in SKIP_DOMAINS]
     print(f"🔎 가공방식 보강 — '알수없음' {len(targets)}개 상세페이지 조회")
     if not targets:
         print("대상 없음 — 종료")

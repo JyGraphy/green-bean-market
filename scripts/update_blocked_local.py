@@ -11,8 +11,8 @@
 
 윈도우에서는 scripts/update_blocked_local.ps1 로 실행한다(가상환경·의존성 자동 준비).
 직접 실행:
-    python scripts/update_blocked_local.py              # 네이버는 크롬 창이 뜸 (처음엔 로그인)
-    python scripts/update_blocked_local.py --headless   # 로그인 저장 후 창 없이
+    python scripts/update_blocked_local.py              # 네이버는 크롬 창이 뜸 (로그인 안 함)
+    python scripts/update_blocked_local.py --headless   # 창 없이
     python scripts/update_blocked_local.py --only 블레스빈
 """
 import argparse
@@ -111,7 +111,7 @@ def collect_naver(targets, headless, results):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--headless', action='store_true', help='네이버 수집을 창 없이 (로그인 저장 후)')
+    ap.add_argument('--headless', action='store_true', help='네이버 수집을 창 없이')
     ap.add_argument('--only', nargs='+', choices=ALL_STORES, help='일부 업체만')
     ap.add_argument('--no-push', action='store_true', help='커밋·푸시하지 않고 결과만 확인')
     a = ap.parse_args()

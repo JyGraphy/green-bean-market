@@ -5,17 +5,16 @@
   · 페이지 내 fetch → "Failed to fetch"
   · 내부 API(/i/v1·/i/v2) 로 직접 이동 → **로그인 창(nid.naver.com)으로 리다이렉트**
     즉 내부 API 는 이제 로그인 세션을 요구한다.
-그런데 **카테고리 페이지 자체는 사람에게 로그인 없이 상품이 보인다.** 그래서:
-  (1) 로그인 세션을 프로필 폴더에 저장(한 번만 수동 로그인)해 자동화 탐지를 넘고,
-  (2) 렌더된 카테고리 페이지 DOM 에서 상품 카드(이름·가격·품절)를 직접 긁는다.
-내부 API 는 쓰지 않는다(로그인 벽을 띄우는 원인).
+그런데 **카테고리 페이지 자체는 사람에게 로그인 없이 상품이 보인다.** 그래서 계정 없이
+빈 브라우저로 공개 카테고리 페이지(/category/...)를 열어 상품 카드(이름·가격·품절)를 읽는다.
+스토어 첫 화면(/amativo)과 내부 API 는 로그인으로 보내므로 열지 않는다.
 
-로그인 쿠키가 담기는 프로필 폴더(.pw-naver-profile)는 .gitignore 로 커밋 제외한다.
+**네이버 로그인은 절대 쓰지 않는다.** 자동화 브라우저 로그인으로 계정이 보호조치에 걸렸다
+(2026-12-30). 로그인 화면이나 접속 제한(429)이 나오면 포기하고 기존 데이터를 보존한다.
 
 CI(데이터센터 IP)는 브라우저로도 막히므로 로컬 전용.
 준비(1회):  python3 -m pip install playwright && python3 -m playwright install chromium
 """
-import os
 import re
 import sys
 from urllib.parse import urljoin
@@ -25,25 +24,39 @@ from naver_smartstore import normalize_price_1kg  # noqa: E402
 BASE = 'https://smartstore.naver.com'
 UA = ('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
       '(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36')
-PROFILE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                           '.pw-naver-profile')
 _LABELS = ('적립', '리뷰', '구매', '배송', '광고', '쿠폰', '할인', '찜', '관심',
            '브랜드', '스토어찜', '톡톡', 'BEST', 'NEW', '단독', '기획')
+# 카드에 상품명보다 먼저 나오는 화면 문구 — 상품명으로 읽으면 안 된다(2026-12-30 실측)
+_UI_TEXT = ('상품 상세보기', '품절', '일시품절', '장바구니 담기', '찜하기')
+# '(100g당 23,000원)' 같은 단위가격 — 판매가가 아니다
+_UNIT_PRICE = re.compile(r'\(?\s*[\d,.]*\s*(?:kg|g|개|ml|l)\s*당\s*[\d,]+\s*원\s*\)?', re.I)
 
 
 def _parse_card(text):
+    """카드 문구 → (상품명, 판매가, 품절).
+
+    실제 순서: 상품 상세보기 / [품절] / 상품명 / 찜하기 / 설명 / 정가 / 할인가 / 배송비 / 4,500원.
+    '찜하기' 바로 윗줄이 상품명이다. 배송비 금액과 단위가격은 판매가에서 뺀다.
+    """
     lines = [x.strip() for x in text.split('\n') if x.strip()]
     prices = []
-    for x in lines:
-        for m in re.finditer(r'([\d,]{3,})\s*원', x):
-            v = int(m.group(1).replace(',', ''))
-            if v >= 1000:
-                prices.append(v)
+    for i, x in enumerate(lines):
+        if '배송' in x or (i and lines[i - 1].startswith('배송비')):
+            continue
+        m = re.fullmatch(r'(?:정가|할인가|판매가)?\s*([\d,]{3,})\s*원', _UNIT_PRICE.sub('', x).strip())
+        if m and int(m.group(1).replace(',', '')) >= 1000:
+            prices.append(int(m.group(1).replace(',', '')))
     price = min(prices) if prices else 0          # 할인가(보통 더 낮음) 채택
-    soldout = ('품절' in text) or ('일시품절' in text)
+    soldout = any(x in ('품절', '일시품절') for x in lines)
+    if '찜하기' in lines:
+        i = lines.index('찜하기')
+        if i and lines[i - 1] not in _UI_TEXT:
+            return lines[i - 1], price, soldout
     name = ''
     for x in lines:
-        if '원' in x or '%' in x:
+        if x in _UI_TEXT:
+            continue
+        if re.search(r'\d\s*원', x) or '%' in x:
             continue
         if re.fullmatch(r'[\d,.\s]+', x):
             continue
@@ -117,57 +130,14 @@ def _collect_cards(page):
     return out
 
 
-def _live_page(ctx, page):
-    """현재 page 가 닫혔으면 컨텍스트에서 살아있는 다른 탭을 집어 반환(로그인 중 창 교체 대응)."""
-    try:
-        if page and not page.is_closed():
-            return page
-    except Exception:
-        pass
-    live = [q for q in ctx.pages if not q.is_closed()]
-    return live[-1] if live else None
-
-
-def _page_url(page):
-    try:
-        return page.url
-    except Exception:
-        return ''
-
-
-def _wait_leave_login(ctx, page, landing, headless):
-    """로그인 창이면 사용자가 로그인할 때까지 URL 을 폴링. 로그인 과정에서 탭이 닫히거나
-    바뀌어도(TargetClosed) 살아있는 탭으로 복구한다. 성공 시 사용할 page 를 반환."""
-    import time
-    page = _live_page(ctx, page)
-    if page is None:
-        raise RuntimeError('브라우저 창이 닫혔습니다 — 다시 실행해 주세요.')
-    if 'nid.naver.com' not in _page_url(page):
-        return page
-    if headless:
-        raise RuntimeError(
-            '네이버 로그인 창으로 막혔습니다(headless). 최초 1회는 창 모드로 로그인해야 합니다:\n'
-            '    python3 scripts/update_smartstore_browser_local.py\n'
-            '창에서 네이버에 로그인하면 세션이 .pw-naver-profile 에 저장되어 이후 자동 실행됩니다.')
-    print('  🔑 네이버 로그인 창이 떴습니다 — 열린 크롬 창에서 직접 로그인해 주세요. '
-          '(최대 300초 대기, 창을 닫지 말고 로그인만 완료하면 자동으로 이어집니다)')
-    start = time.monotonic()
-    while True:
-        page = _live_page(ctx, page)
-        if page is None:
-            raise RuntimeError('로그인 중 브라우저 창이 닫혔습니다 — 창을 닫지 말고 다시 실행해 주세요.')
-        url = _page_url(page)
-        if url and 'nid.naver.com' not in url:
-            break
-        if time.monotonic() - start > 300:
-            raise RuntimeError('로그인 대기 300초 초과 — 로그인이 완료되지 않았습니다.')
-        try:
-            page.wait_for_timeout(1500)
-        except Exception:
-            time.sleep(1.5)
-    page.goto(landing, wait_until='domcontentloaded', timeout=60000)
+def _open(page, url):
+    """공개 페이지를 연다. 로그인 화면·접속 제한이면 바로 포기한다(호출측이 기존 데이터 보존)."""
+    resp = page.goto(url, wait_until='domcontentloaded', timeout=60000)
     page.wait_for_timeout(1500)
-    return page
+    if 'nid.naver.com' in page.url:
+        raise RuntimeError('네이버가 로그인 화면으로 보냄 — 로그인하지 않고 건너뜁니다')
+    if resp is not None and resp.status >= 400:
+        raise RuntimeError(f'네이버 접속 제한(HTTP {resp.status}) — 나중에 다시 시도하세요')
 
 
 def fetch_products_browser(store_id, category='ALL', landing_url=None, headless=True):
@@ -182,24 +152,21 @@ def fetch_products_browser(store_id, category='ALL', landing_url=None, headless=
             'playwright 미설치. 먼저:\n    python3 -m pip install playwright\n'
             '    python3 -m playwright install chromium')
 
-    landing = landing_url or f'{BASE}/{store_id}'
-    os.makedirs(PROFILE_DIR, exist_ok=True)
+    # 스토어 첫 화면은 로그인으로 보내지만 상품 목록은 로그인 없이 열린다(2026-12-30 실측)
+    landing = landing_url or f'{BASE}/{store_id}/category/{category}?cp=1'
     all_cards = {}
     with sync_playwright() as p:
-        # 영속 프로필 — 한 번 로그인하면 쿠키가 남아 다음부터 자동 통과.
-        # 실제 Google Chrome(channel='chrome')을 우선 쓴다 — 번들 Chromium 보다 봇
-        # 탐지를 훨씬 덜 당하고 네이버 로그인 세션이 오래 유지된다. 없으면 Chromium 폴백.
-        launch_kwargs = dict(
-            headless=headless, locale='ko-KR', user_agent=UA,
-            timezone_id='Asia/Seoul', viewport={'width': 1280, 'height': 900},
-            args=['--disable-blink-features=AutomationControlled',
-                  '--no-sandbox', '--disable-dev-shm-usage'])
+        # 매번 빈 브라우저로 연다 — 네이버 계정 쿠키를 쓰지 않는다(계정 보호조치 방지).
+        launch_kwargs = dict(headless=headless,
+                             args=['--disable-blink-features=AutomationControlled',
+                                   '--no-sandbox', '--disable-dev-shm-usage'])
         try:
-            ctx = p.chromium.launch_persistent_context(PROFILE_DIR, channel='chrome',
-                                                       **launch_kwargs)
+            browser = p.chromium.launch(channel='chrome', **launch_kwargs)
         except Exception as e:
             print(f'  (실제 Chrome 사용 불가 → 번들 Chromium 으로 진행: {type(e).__name__})')
-            ctx = p.chromium.launch_persistent_context(PROFILE_DIR, **launch_kwargs)
+            browser = p.chromium.launch(**launch_kwargs)
+        ctx = browser.new_context(locale='ko-KR', user_agent=UA, timezone_id='Asia/Seoul',
+                                  viewport={'width': 1280, 'height': 900})
         # 자동화 탐지 회피 2: navigator.webdriver 등 봇 지문 제거(스텔스).
         # 네이버가 이 지문으로 자동 브라우저를 로그인 창으로 튕긴다 — 사람처럼 위장한다.
         ctx.add_init_script("""
@@ -213,17 +180,9 @@ def fetch_products_browser(store_id, category='ALL', landing_url=None, headless=
                     ? Promise.resolve({state: Notification.permission})
                     : _q(p);
         """)
-        page = ctx.pages[0] if ctx.pages else ctx.new_page()
-        page.goto(landing, wait_until='domcontentloaded', timeout=60000)
-        page.wait_for_timeout(1500)
-        page = _wait_leave_login(ctx, page, landing, headless)
-
+        page = ctx.new_page()
         for cp in range(1, 11):
-            if cp > 1:
-                page.goto(_set_cp(landing, cp), wait_until='domcontentloaded', timeout=60000)
-                page.wait_for_timeout(1200)
-            if 'nid.naver.com' in _page_url(page):
-                page = _wait_leave_login(ctx, page, _set_cp(landing, cp), headless)
+            _open(page, _set_cp(landing, cp))
             try:
                 page.wait_for_selector('a[href*="/products/"]', timeout=12000)
             except Exception:
@@ -238,14 +197,15 @@ def fetch_products_browser(store_id, category='ALL', landing_url=None, headless=
             print(f'  cp={cp}: 카드 {len(cards)}개 (신규 {new}, 누적 {len(all_cards)})')
             if new == 0:
                 break
-        ctx.close()
+        browser.close()
 
     items, seen = [], set()
     for c in all_cards.values():
         name, price, soldout = _parse_card(c.get('text', ''))
         if not name or not price:
             continue
-        url = c.get('href') or f'{BASE}/{store_id}/products/{c["id"]}'
+        # 링크 표기가 페이지마다 달라(/main/products/.. 등) 스토어 주소로 통일한다
+        url = f'{BASE}/{store_id}/products/{c["id"]}'
         if url in seen:
             continue
         seen.add(url)

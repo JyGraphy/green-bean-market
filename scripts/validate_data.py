@@ -10,6 +10,7 @@
   4. store별 상품 수가 0 또는 기존 대비 50% 미만으로 급감하지 않음
   5. 전체 상품 수가 기존 대비 70% 미만으로 급감하지 않음
   6. 파생 파일(products_web.json) 개수가 products.json과 일치
+  7. 한 store 안에서 같은 상품명·가격이 비정상적으로 반복되지 않음 (파싱 오류)
 
 의도적인 대량 변경(상점 정리 등) 시에는 환경변수 FORCE_DATA_UPDATE=1 로 4·5번
 급감 검사만 건너뛸 수 있다. (스키마·중복·파일 일치 검사는 항상 수행)
@@ -23,6 +24,9 @@ from collections import Counter
 ROOT      = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JSON_FILE = os.path.join(ROOT, 'data', 'products.json')
 WEB_FILE  = os.path.join(ROOT, 'data', 'products_web.json')
+
+sys.path.insert(0, os.path.join(ROOT, 'scrapers'))
+from common import find_repeated_values  # noqa: E402
 
 STORE_DROP_RATIO = 0.5   # store별: 기존 대비 이 비율 미만이면 실패
 TOTAL_DROP_RATIO = 0.7   # 전체: 기존 대비 이 비율 미만이면 실패
@@ -113,6 +117,15 @@ def check_against_head(current, head):
     print(f"   {'─'*22}\n   {old_total:4d} → {new_total:4d}  합계")
 
 
+def check_repeated_values(products):
+    by_store = {}
+    for p in products:
+        by_store.setdefault(p.get('store'), []).append(p)
+    for store, items in by_store.items():
+        for problem in find_repeated_values(items):
+            errors.append(f"파싱 오류 의심: '{store}' {problem}")
+
+
 def check_web_consistency(current):
     if not os.path.exists(WEB_FILE):
         errors.append("products_web.json 없음 — generate_sql.py 미실행?")
@@ -158,6 +171,7 @@ def main():
 
     current = load_current()
     check_schema(current)
+    check_repeated_values(current)
 
     head = load_head()
     if head is not None:

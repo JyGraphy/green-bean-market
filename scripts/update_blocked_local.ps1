@@ -6,13 +6,13 @@
 #        cd $HOME
 #        git clone https://github.com/JyGraphy/green-bean-market.git
 #        setx NTFY_TOPIC greenbean-e5acc50e52f902d0      (휴대폰 알림, 새 창부터 적용)
-#   3) 첫 실행은 창 모드로 — 네이버 로그인 창이 뜨면 로그인(이후 저장됨)
+#   3) 네이버 로그인은 하지 않는다 — 로그인 화면이 나오면 자동으로 건너뛰고 기존 데이터 보존
 #
 # ── 실행 ───────────────────────────────────────────────────
 #   powershell -NoProfile -ExecutionPolicy Bypass -File $HOME\green-bean-market\scripts\update_blocked_local.ps1
 #   뒤에 옵션: -Headless (창 없이) / -NoPush (반영 없이 확인만) / -Only 블레스빈
 #
-# ── 매일 자동 (예: 07:30, PC 켜져 있어야 함 — 로그인 저장 후) ─
+# ── 매일 자동 (예: 07:30, PC 켜져 있어야 함) ─
 #   schtasks /Create /TN "GreenBeanBlocked" /SC DAILY /ST 07:30 /TR "powershell -NoProfile -ExecutionPolicy Bypass -File %USERPROFILE%\green-bean-market\scripts\update_blocked_local.ps1 -Headless"
 #   지우기: schtasks /Delete /TN "GreenBeanBlocked" /F
 param([switch]$Headless, [switch]$NoPush, [string[]]$Only)

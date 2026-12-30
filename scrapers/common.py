@@ -1,4 +1,5 @@
 """공통 유틸리티: ORIGIN_MAP, REGION_MAP, guess_origin, guess_process, fetch, to_products"""
+from collections import Counter
 import re, json, os
 import requests
 from urllib.parse import urljoin
@@ -256,6 +257,29 @@ def guard_store_replacement(store, old_count, new_count):
             raise SystemExit(1)
 
 
+REPEAT_RATIO = 0.3       # 한 업체 상품의 이 비율 이상이 같은 값이면 파싱 오류로 본다
+REPEAT_MIN_NAME = 5
+REPEAT_MIN_PRICE = 10
+
+
+def find_repeated_values(products):
+    """한 업체 상품 목록에서 상품명·가격이 비정상적으로 반복되면 설명 목록을 돌려준다.
+
+    화면 문구를 상품명으로, 안내문 금액을 가격으로 읽는 파싱 오류를 잡는다
+    (2026-12-30: 상품명이 전부 '상품 상세보기', 블레스빈 42개가 50,000원).
+    정상 업체의 최대 반복은 같은 이름 2개, 같은 가격 19%였다.
+    """
+    problems = []
+    for field, label, min_n in (('name', '상품명', REPEAT_MIN_NAME),
+                                ('price', '가격', REPEAT_MIN_PRICE)):
+        if not products:
+            continue
+        value, n = Counter(p.get(field) for p in products).most_common(1)[0]
+        if n >= min_n and n >= len(products) * REPEAT_RATIO:
+            problems.append(f"{label} {value!r} 이(가) {len(products)}개 중 {n}개에 반복")
+    return problems
+
+
 def update_json(store, new_products):
     """해당 store의 상품을 새 목록으로 교체.
 
@@ -270,6 +294,10 @@ def update_json(store, new_products):
     new_count = len(new_products)
 
     guard_store_replacement(store, old_count, new_count)
+    problems = find_repeated_values(new_products)
+    if problems:
+        print(f"⚠️  {store}: 파싱 오류 의심 — {'; '.join(problems)} — 기존 데이터 보존")
+        raise SystemExit(1)
 
     kept = [p for p in data['products'] if p['store'] != store]
     data['products'] = kept + new_products

@@ -141,7 +141,9 @@ coffeebeanweb/
 8. **클라이언트 캐시 무력화** — 프론트는 `data/*.json`을 `?v=날짜` + `cache:'no-cache'`로
    받고, `vercel.json`이 `/data/*`에 `max-age=0, must-revalidate`를 준다. 데이터가 갱신돼도
    브라우저가 옛 데이터(상대경로 등)를 계속 쓰는 일을 막는다.
-9. **워크플로 동작** — 개별 스크래퍼 실패는 격리(`continue-on-error`)되어 정상 store는 커밋되고,
+9. **반복 값 검사** — 한 업체의 상품명·가격이 30% 이상 같은 값이면 파싱 오류로 보고 저장·커밋을
+   막는다(`common.find_repeated_values`, `update_json`·`validate_data.py` 에서 사용).
+10. **워크플로 동작** — 개별 스크래퍼 실패는 격리(`continue-on-error`)되어 정상 store는 커밋되고,
    실패/검증불가 시 잡이 빨간 X로 표시된다.
 
 ## 스크래핑 플랫폼 메모
@@ -152,7 +154,7 @@ coffeebeanweb/
 | Sixshop | 클라이언트 렌더링 → Chrome MCP `javascript_tool` 필요 |
 | aram (블레스빈) | 서버 렌더링 → `web_fetch` 가능 |
 | 아임웹 imweb (모모스) | 서버 렌더링. 목록 더보기는 `/ajax/get_shop_list_view.cm` (JSON `{msg,html}`). 호출 파라미터(`category`·`widget_code`·`pagesize`)는 **목록 페이지 인라인 스크립트에서 매번 추출**한다 — 위젯을 다시 만들면 값이 바뀌어, 박아두면 그날부터 조용히 0개가 된다. **품절 배지 `.prod_icon.sold_out` 은 전 상품에 렌더되는 숨은 템플릿이라 신뢰 불가** |
-| 네이버 스마트스토어 (아마티보, 루베르로스터리) | **데이터센터 IP 차단 잦음** — requests는 429, 실브라우저(Playwright)도 로그인 월로 리다이렉트 (GH Actions에서 실측 확인). CI 자동화는 3단 구조: ① 직접 접근 시도 → ② 차단 시 **공식 오픈API 폴백**(`scrapers/naver_openapi.py`, 리포 시크릿 `NAVER_CLIENT_ID`/`NAVER_CLIENT_SECRET` 필요) → ③ 키 미설정이면 스킵(기존 데이터 보존, 잡은 초록 유지). 가정용 IP에서는 직접 접근이 되므로 로컬 수동 실행(`scripts/update_smartstore_local.py`)으로 정밀 수집 가능. 내부 API 문서는 `scrapers/naver_smartstore.py` 참고 |
+| 네이버 스마트스토어 (아마티보, 루베르로스터리) | **데이터센터 IP 차단 잦음** — requests는 429, 실브라우저(Playwright)도 로그인 월로 리다이렉트 (GH Actions에서 실측 확인). CI 자동화는 3단 구조: ① 직접 접근 시도 → ② 차단 시 **공식 오픈API 폴백**(`scrapers/naver_openapi.py`, 리포 시크릿 `NAVER_CLIENT_ID`/`NAVER_CLIENT_SECRET` 필요) → ③ 키 미설정이면 스킵(기존 데이터 보존, 잡은 초록 유지). 가정용 IP에서는 직접 접근이 되므로 로컬 수동 실행(`scripts/update_smartstore_local.py`)으로 정밀 수집 가능. **네이버 로그인은 절대 쓰지 않는다** — 자동화 브라우저 로그인으로 계정이 보호조치에 걸렸다(2026-12-30). 스토어 첫 화면은 로그인으로 보내지만 공개 목록 `/<스토어>/category/ALL` 은 로그인 없이 열린다(`scrapers/naver_smartstore_browser.py`). 단, 짧은 시간에 여러 번 열면 429·490 으로 막히므로 하루 1회만 돌리고 재시도하지 않는다. 내부 API 문서는 `scrapers/naver_smartstore.py` 참고 |
 
 - 콤파스커피 Sixshop store ID: `224244`
 - **캅카와(kapkawa.com)는 같은 생두를 1kg/5kg/10kg 세 상품으로 따로 올린다.** 그대로 넣으면

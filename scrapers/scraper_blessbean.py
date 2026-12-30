@@ -5,6 +5,7 @@ import re, time, sys
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from common import *
 from browser_session import browser_session
+from naver_smartstore import normalize_price_1kg
 from bs4 import BeautifulSoup
 
 STORE    = '블레스빈'
@@ -31,28 +32,28 @@ def parse_list(html):
         items.append({'name': name, 'url': url})
     return items
 
-def fetch_price(url, session):
-    """개별 상품 페이지에서 1kg 가격 추출"""
+def parse_detail(html, name=''):
+    """상세페이지에서 (1kg 기준 가격, 품절 여부)를 읽는다. 가격을 못 찾으면 0.
+
+    숨은 입력값 it_price 가 그 상품의 판매가다. 품절 상품은 '1kg + XX원' 옵션이 없어서,
+    예전에는 본문 안내문의 '50,000원'을 가격으로 잘못 저장했다(2026-12-30, 42개).
+    그래서 본문의 아무 금액이나 쓰는 폴백은 두지 않는다. '[500g]' 상품만 1kg 단가로 환산한다
+    ('*20kg 지대만 판매' 상품은 it_price 가 이미 kg 당 가격이다).
+    """
+    m = (re.search(r'id="it_price"\s+value="(\d+)"', html)
+         or re.search(r'1\s*kg\s*\+\s*([\d,]+)원', html))
+    price = int(m.group(1).replace(',', '')) if m else 0
+    soldout = 'id="sit_ov_soldout"' in html
+    if re.search(r'\[\d+g\]', name):
+        price = normalize_price_1kg(name, price)
+    return price, soldout
+
+
+def fetch_detail(item, session):
     try:
-        html = fetch(url, session)
-        text = html
-        # "1kg + XX,XXX원" 패턴 우선
-        m = re.search(r'1kg\s*\+\s*([\d,]+)원', text)
-        if m: return int(m.group(1).replace(',',''))
-        # "1 kg + XX,XXX원" 변형
-        m = re.search(r'1\s*kg[^<]{0,20}([\d,]+)원', text)
-        if m: return int(m.group(1).replace(',',''))
-        # 첫 번째 의미있는 가격 (0원 제외)
-        from bs4 import BeautifulSoup
-        soup = BeautifulSoup(html, 'html.parser')
-        for t in soup.find_all(string=re.compile(r'\d[\d,]+원')):
-            p_m = re.search(r'([\d,]+)원', t)
-            if p_m:
-                p = int(p_m.group(1).replace(',',''))
-                if p >= 5000: return p
-        return 0
+        return parse_detail(fetch(item['url'], session), item['name'])
     except Exception:
-        return 0
+        return 0, False
 
 def scrape():
     print(f"[{STORE}] 시작...")
@@ -83,10 +84,11 @@ def scrape():
     # 개별 가격 수집
     result = []
     for i, item in enumerate(unique):
-        price = fetch_price(item['url'], s)
+        price, soldout = fetch_detail(item, s)
         if price > 0:
-            result.append({'name': item['name'], 'price': price, 'url': item['url']})
-            print(f"  [{i+1}/{len(unique)}] {item['name'][:40]} → {price:,}원")
+            result.append({'name': item['name'], 'price': price, 'url': item['url'],
+                           'is_soldout': soldout})
+            print(f"  [{i+1}/{len(unique)}] {item['name'][:40]} → {price:,}원{' [품절]' if soldout else ''}")
         else:
             print(f"  [{i+1}/{len(unique)}] ⚠️ 가격없음: {item['name'][:40]}")
         time.sleep(0.5)

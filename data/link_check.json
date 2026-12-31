@@ -1,52 +1,52 @@
 {
-  "checked_at": "2026-12-30T02:03:58Z",
-  "total": 1495,
+  "checked_at": "2026-12-31T01:48:22Z",
+  "total": 1482,
   "removed": [],
   "held_stores": [],
   "timing": {
-    "elapsed_sec": 455.9,
-    "requests": 1232,
-    "skipped_unknown": 263,
+    "elapsed_sec": 469.9,
+    "requests": 1218,
+    "skipped_unknown": 264,
     "slowest_domains": [
       {
         "domain": "comansa.kr",
-        "sec": 455.9,
-        "count": 373
+        "sec": 469.9,
+        "count": 359
       },
       {
         "domain": "www.gsc.coffee",
-        "sec": 183.4,
-        "count": 123
+        "sec": 198.9,
+        "count": 121
       },
       {
         "domain": "www.micoffee.co.kr",
-        "sec": 156.4,
+        "sec": 171.8,
         "count": 108
       },
       {
-        "domain": "www.blessbean.co.kr",
-        "sec": 89.7,
-        "count": 129
-      },
-      {
         "domain": "momos.co.kr",
-        "sec": 88.0,
+        "sec": 91.8,
         "count": 70
       },
       {
+        "domain": "www.blessbean.co.kr",
+        "sec": 90.9,
+        "count": 126
+      },
+      {
         "domain": "www.cobeans.com",
-        "sec": 71.7,
+        "sec": 71.2,
         "count": 89
       },
       {
-        "domain": "wbeans.com",
-        "sec": 57.7,
-        "count": 42
+        "domain": "compasscoffee.kr",
+        "sec": 66.0,
+        "count": 48
       },
       {
-        "domain": "coffeeplant.co.kr",
-        "sec": 51.9,
-        "count": 43
+        "domain": "wbeans.com",
+        "sec": 61.9,
+        "count": 42
       }
     ]
   },
@@ -57,24 +57,24 @@
       "ambiguous": 0
     },
     "콤파스커피": {
-      "ok": 48,
+      "ok": 47,
+      "dead": 0,
+      "ambiguous": 1
+    },
+    "블레스빈": {
+      "ok": 126,
       "dead": 0,
       "ambiguous": 0
-    },
-    "아마티보": {
-      "ok": 0,
-      "dead": 0,
-      "ambiguous": 18
     },
     "루베르로스터리": {
       "ok": 0,
       "dead": 0,
-      "ambiguous": 9
+      "ambiguous": 8
     },
-    "블레스빈": {
-      "ok": 129,
+    "아마티보": {
+      "ok": 0,
       "dead": 0,
-      "ambiguous": 0
+      "ambiguous": 26
     },
     "모모스커피": {
       "ok": 70,
@@ -102,7 +102,7 @@
       "ambiguous": 0
     },
     "지에스씨(GSC)": {
-      "ok": 123,
+      "ok": 121,
       "dead": 0,
       "ambiguous": 0
     },
@@ -112,12 +112,12 @@
       "ambiguous": 0
     },
     "커만사": {
-      "ok": 373,
+      "ok": 359,
       "dead": 0,
       "ambiguous": 0
     },
     "커피리브레": {
-      "ok": 72,
+      "ok": 71,
       "dead": 0,
       "ambiguous": 0
     },
@@ -132,7 +132,7 @@
       "ambiguous": 0
     },
     "팔콘커피": {
-      "ok": 57,
+      "ok": 56,
       "dead": 0,
       "ambiguous": 0
     }

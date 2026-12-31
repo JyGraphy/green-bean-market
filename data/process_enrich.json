@@ -1,43 +1,61 @@
 {
-  "checked_at": "2026-12-30T14:43:52Z",
-  "targets": 90,
-  "filled": 88,
+  "checked_at": "2026-12-31T01:49:45Z",
+  "targets": 253,
+  "filled": 164,
   "removed_dead": 0,
   "filled_by": {
-    "허니": 7,
-    "무산소발효": 1,
-    "디카페인": 10,
-    "워시드": 70
+    "디카페인": 4,
+    "워시드": 82,
+    "펄프드내추럴": 5,
+    "내추럴": 21,
+    "허니": 5,
+    "무산소발효": 41,
+    "웻훌드": 6
   },
   "held_stores": [],
   "timing": {
-    "elapsed_sec": 50.0,
-    "requests": 90,
+    "elapsed_sec": 82.3,
+    "requests": 253,
     "slowest_domains": [
       {
+        "domain": "comansa.kr",
+        "sec": 82.3,
+        "count": 57
+      },
+      {
+        "domain": "www.micoffee.co.kr",
+        "sec": 72.8,
+        "count": 41
+      },
+      {
         "domain": "coffeelibre.kr",
-        "sec": 50.0,
-        "count": 76
+        "sec": 64.2,
+        "count": 75
+      },
+      {
+        "domain": "www.gsc.coffee",
+        "sec": 55.1,
+        "count": 31
+      },
+      {
+        "domain": "coffeeplant.co.kr",
+        "sec": 31.7,
+        "count": 21
+      },
+      {
+        "domain": "www.cobeans.com",
+        "sec": 13.5,
+        "count": 13
       },
       {
         "domain": "kapkawa.com",
-        "sec": 10.5,
+        "sec": 8.2,
         "count": 10
       },
       {
         "domain": "mayforest.kr",
-        "sec": 2.7,
+        "sec": 2.6,
         "count": 2
-      },
-      {
-        "domain": "compasscoffee.kr",
-        "sec": 1.7,
-        "count": 1
-      },
-      {
-        "domain": "korea.falcon-micro.com",
-        "sec": 1.4,
-        "count": 1
       }
     ]
   }

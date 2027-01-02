@@ -1,51 +1,51 @@
 {
-  "checked_at": "2027-01-01T02:27:13Z",
-  "total": 1476,
+  "checked_at": "2027-01-02T02:09:47Z",
+  "total": 1475,
   "removed": [],
   "held_stores": [],
   "timing": {
-    "elapsed_sec": 1796.7,
-    "requests": 1224,
-    "skipped_unknown": 252,
+    "elapsed_sec": 426.2,
+    "requests": 1204,
+    "skipped_unknown": 271,
     "slowest_domains": [
       {
-        "domain": "www.cobeans.com",
-        "sec": 1796.7,
-        "count": 102
-      },
-      {
         "domain": "comansa.kr",
-        "sec": 426.8,
+        "sec": 426.2,
         "count": 354
       },
       {
         "domain": "www.gsc.coffee",
-        "sec": 179.0,
+        "sec": 184.3,
         "count": 121
       },
       {
         "domain": "www.micoffee.co.kr",
-        "sec": 154.4,
-        "count": 108
-      },
-      {
-        "domain": "momos.co.kr",
-        "sec": 87.0,
-        "count": 70
+        "sec": 163.5,
+        "count": 107
       },
       {
         "domain": "www.blessbean.co.kr",
-        "sec": 86.4,
-        "count": 126
+        "sec": 133.8,
+        "count": 120
+      },
+      {
+        "domain": "momos.co.kr",
+        "sec": 84.8,
+        "count": 70
+      },
+      {
+        "domain": "www.cobeans.com",
+        "sec": 70.1,
+        "count": 89
       },
       {
         "domain": "wbeans.com",
-        "sec": 55.2,
+        "sec": 59.9,
         "count": 42
       },
       {
         "domain": "coffeeplant.co.kr",
-        "sec": 50.1,
+        "sec": 49.9,
         "count": 42
       }
     ]
@@ -71,18 +71,13 @@
       "dead": 0,
       "ambiguous": 26
     },
-    "코빈즈커피": {
-      "ok": 0,
-      "dead": 0,
-      "ambiguous": 102
-    },
-    "블레스빈": {
-      "ok": 126,
+    "모모스커피": {
+      "ok": 70,
       "dead": 0,
       "ambiguous": 0
     },
-    "모모스커피": {
-      "ok": 70,
+    "블레스빈": {
+      "ok": 120,
       "dead": 0,
       "ambiguous": 0
     },
@@ -92,7 +87,7 @@
       "ambiguous": 0
     },
     "엠아이커피": {
-      "ok": 108,
+      "ok": 107,
       "dead": 0,
       "ambiguous": 0
     },
@@ -128,6 +123,11 @@
     },
     "커피플랜트": {
       "ok": 42,
+      "dead": 0,
+      "ambiguous": 0
+    },
+    "코빈즈커피": {
+      "ok": 89,
       "dead": 0,
       "ambiguous": 0
     },
